@@ -1009,11 +1009,12 @@
             <div class="header-top">
                 <div class="settings-spacer"></div>
                 <div class="header-copy">
-                    <span class="ymd-brand-kicker">Tu música, bajo tu control</span>
+                    <span class="ymd-brand-kicker">Gestor local</span>
                     <h1>YT-Descargar</h1>
-                    <p>Descarga, organiza y reproduce tu colección con una experiencia inspirada en YouTube Music.</p>
+                    <p>Cola, catálogo y biblioteca en una vista compacta.</p>
                 </div>
                 <div class="header-actions">
+                    <span class="power-status" id="powerStatus">Energía: listo</span>
                     <button class="ymd-notification-button" type="button" data-enable-notifications>Activar avisos</button>
                     <a class="settings-link" href="/settings">Ajustes</a>
                 </div>
@@ -1151,7 +1152,8 @@
                             <button class="btn btn-secondary btn-filter" data-filter="ep" onclick="applySelectionFilter('ep')">EPs</button>
                             <button class="btn btn-secondary btn-filter" data-filter="playlist" onclick="applySelectionFilter('playlist')">Playlists</button>
                             <button class="btn btn-secondary btn-filter" data-filter="song" onclick="applySelectionFilter('song')">Canciones/videos</button>
-                            <button class="btn btn-secondary" onclick="selectAllItems(false)">Limpiar seleccion</button>
+                            <button class="btn btn-secondary" type="button" onclick="selectAllItems(true, { source: 'manual' })">Seleccionar todo</button>
+                            <button class="btn btn-secondary" type="button" onclick="selectAllItems(false, { source: 'manual' })">No seleccionar nada</button>
                         </div>
                         <div class="toolbar view-controls">
                             <button class="chip-btn" data-view="list" onclick="setViewMode('list')">Vista lista</button>
@@ -1398,7 +1400,7 @@
         <div class="mini-player-now">
             <div class="player-cover-wrap">
                 <img class="player-cover" id="miniPlayerCover" alt="" hidden>
-                <span class="player-cover-placeholder" id="miniPlayerCoverPlaceholder">♪</span>
+                <span class="player-cover-placeholder" id="miniPlayerCoverPlaceholder">YT</span>
             </div>
             <div class="mini-player-copy">
                 <span class="mini-player-kicker" id="miniPlayerState">Reproduciendo desde tu biblioteca</span>
@@ -1493,8 +1495,31 @@
             smart_organize: true,
             embed_lyrics: true,
             write_subtitles: false,
-            embed_subtitles: false
+            embed_subtitles: false,
+            prevent_sleep_during_downloads: true
         };
+
+        async function refreshPowerStatus() {
+            const badge = document.getElementById('powerStatus');
+            if (!badge) return;
+            try {
+                const res = await fetch('/api/system/power', { cache: 'no-store' });
+                const state = await res.json();
+                badge.dataset.state = state.active ? 'active' : state.enabled ? 'ready' : 'off';
+                if (!state.enabled) {
+                    badge.textContent = 'Energía: desactivado';
+                } else if (!state.supported) {
+                    badge.textContent = 'Energía: no soportado';
+                } else if (state.active) {
+                    badge.textContent = 'Energía: protección activa';
+                } else {
+                    badge.textContent = 'Energía: listo';
+                }
+            } catch (error) {
+                badge.dataset.state = 'error';
+                badge.textContent = 'Energía: sin estado';
+            }
+        }
 
         function addLog(message) {
             const logs = document.getElementById('logs');
@@ -2251,6 +2276,49 @@
             };
         }
 
+        function buildDownloadJobs(downloadData) {
+            const isSingle = currentUrlType === 'video';
+            if (isSingle) {
+                return [{
+                    type: 'single',
+                    label: downloadData.title || downloadData.album || 'Descarga',
+                    payload: downloadData
+                }];
+            }
+
+            const selected = Array.isArray(downloadData.selected_items) ? downloadData.selected_items : [];
+            const collections = selected.filter((item) => (item.item_type || '') === 'collection' && item.url);
+            const songs = selected.filter((item) => (item.item_type || '') !== 'collection');
+            if (collections.length > 1 && songs.length === 0) {
+                return collections.map((item) => {
+                    const payload = {
+                        ...downloadData,
+                        url: item.url,
+                        artist: item.album_artist || item.artist || downloadData.artist || 'Unknown',
+                        album: item.album || item.title || downloadData.album || 'Album',
+                        title: item.title || item.album || downloadData.title || 'Album',
+                        year: item.year || downloadData.year,
+                        release_type: item.release_type || downloadData.release_type || '',
+                        collection_kind: item.collection_kind || 'official_album',
+                        thumbnail: item.thumbnail || downloadData.thumbnail || '',
+                        videos: [item],
+                        selected_items: [item]
+                    };
+                    return {
+                        type: 'playlist',
+                        label: payload.album,
+                        payload
+                    };
+                });
+            }
+
+            return [{
+                type: 'playlist',
+                label: currentDetected?.title || downloadData.album || 'Descarga',
+                payload: downloadData
+            }];
+        }
+
         function getBulkUrls() {
             const raw = (document.getElementById('bulkUrlInput')?.value || '').split(/\r?\n/);
             return raw.map((line) => line.trim()).filter(Boolean);
@@ -2847,24 +2915,35 @@
                 return;
             }
 
-            queueUiSeq += 1;
-            const job = {
-                uiId: `job_${Date.now()}_${queueUiSeq}`,
-                createdAt: Date.now(),
-                type: currentUrlType === 'video' ? 'single' : 'playlist',
-                label: currentDetected?.title || payload.album || 'Descarga',
-                payload,
-                signature: buildQueueSignature(currentUrlType === 'video' ? 'single' : 'playlist', payload),
-                localStatus: 'pending',
-                progress: 0
-            };
-            const result = enqueueOrUpdateJob(job, 'la cola');
+            const plannedJobs = buildDownloadJobs(payload);
+            let added = 0;
+            let duplicates = 0;
+            plannedJobs.forEach((planned) => {
+                queueUiSeq += 1;
+                const job = {
+                    uiId: `job_${Date.now()}_${queueUiSeq}`,
+                    createdAt: Date.now(),
+                    type: planned.type,
+                    label: planned.label,
+                    payload: planned.payload,
+                    signature: buildQueueSignature(planned.type, planned.payload),
+                    localStatus: 'pending',
+                    progress: 0
+                };
+                const result = enqueueOrUpdateJob(job, 'la cola');
+                if (result.action === 'added') added += 1;
+                else duplicates += 1;
+            });
             renderQueueList();
-            if (result.action === 'added') {
-                addLog(`[OK] Tarea agregada a la cola: ${job.label}`);
-                setDownloadReminder('pending', `${job.label} está en la cola local. Falta pulsar Iniciar cola en la pestaña Descargas.`);
+            if (added > 0) {
+                const label = added === 1 ? plannedJobs[0].label : `${added} tareas`;
+                const duplicateText = duplicates ? `, ${duplicates} duplicada(s)` : '';
+                addLog(`[OK] ${label} agregada(s) a la cola${duplicateText}`);
+                setDownloadReminder('pending', `${label} en cola local. Falta pulsar Iniciar cola en la pestaña Descargas.`);
                 window.YMDApp?.toast('Agregada a la cola. Falta pulsar Iniciar cola en Descargas.', 'info');
                 window.YMDApp?.refreshDownloadStatus?.();
+            } else if (duplicates > 0) {
+                addLog(`[INFO] Las ${duplicates} tarea(s) ya estaban en la cola.`);
             }
         }
 
@@ -2934,11 +3013,19 @@
             document.getElementById('videoCount').textContent = `${selectedTotal} seleccionados totales de ${currentVideos.length} | visibles ${visibleSelected}/${visibleChecks.length}`;
         }
 
-        function selectAllItems(value) {
+        function selectAllItems(value, options = {}) {
+            const source = options.source || '';
             currentVideos.forEach((_item, idx) => itemSelectionState.set(idx, value));
             document.querySelectorAll('.video-check').forEach(c => c.checked = value);
             syncGroupCheckboxes();
             updateSelectionCount();
+            if (value) {
+                currentSelectionFilter = 'all';
+                updateFilterButtons();
+            }
+            if (source === 'manual') {
+                addLog(value ? '[OK] Seleccionados todos los items' : '[OK] Seleccion limpiada');
+            }
         }
 
         function selectByFilter(filter) {
@@ -3189,8 +3276,33 @@
             const isSingle = currentUrlType === 'video';
             const endpoint = isSingle ? '/api/download-single' : '/api/download-playlist';
             const downloadData = buildDownloadData();
+            const plannedJobs = buildDownloadJobs(downloadData);
 
             try {
+                if (plannedJobs.length > 1) {
+                    const res = await fetch('/api/batch-queue', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            jobs: plannedJobs.map((job) => ({
+                                kind: job.type,
+                                label: job.label,
+                                payload: job.payload
+                            }))
+                        })
+                    });
+                    const batch = await res.json();
+                    if (!res.ok) throw new Error(batch.error || `HTTP ${res.status}`);
+                    document.getElementById('progressSection').style.display = 'block';
+                    document.getElementById('downloadBtn').disabled = true;
+                    addLog(`[OK] Cola inteligente iniciada: ${batch.created} tarea(s), ${batch.duplicates} duplicada(s)`);
+                    setDownloadReminder('started', `${batch.created} álbum(es) se procesarán en orden desde la cola.`);
+                    window.YMDApp?.toast('Cola inteligente iniciada. Puedes seguir el progreso en Descargas.', 'success');
+                    window.YMDApp?.refreshDownloadStatus?.();
+                    await refreshQueuePanels();
+                    return;
+                }
+
                 const data = await launchDownloadRequest(downloadData, endpoint);
 
                 if (data.queue_id) {
@@ -3420,6 +3532,7 @@
             }
 
             setQuickTab('auto');
+            refreshPowerStatus();
 
             await tryClipboardAutofill();
 
@@ -3452,7 +3565,9 @@
             }
 
             await refreshQueuePanels();
+            await refreshPowerStatus();
             setInterval(refreshQueuePanels, 8000);
+            setInterval(refreshPowerStatus, 8000);
             renderQueueList();
             renderHistoryList();
         });

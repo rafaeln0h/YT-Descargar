@@ -222,9 +222,9 @@
     <div class="container">
         <div class="topbar">
             <div>
-                <span class="ymd-brand-kicker">Centro de control</span>
+                <span class="ymd-brand-kicker">Ajustes</span>
                 <h1>Configuracion</h1>
-                <p class="muted">Personaliza calidad, biblioteca, metadatos, covers y conexiones sin perder el contexto.</p>
+                <p class="muted">Calidad, biblioteca, metadatos, covers y sistema.</p>
             </div>
             <div class="actions" style="margin-top:0;">
                 <a href="/" class="btn btn-primary">Volver al descargador</a>
@@ -601,6 +601,15 @@
 
         <section class="ymd-page-panel" data-ymd-panel="system" hidden>
         <div class="card">
+            <h2>Energía</h2>
+            <p class="section-copy">Controla el comportamiento del equipo durante descargas largas.</p>
+            <label class="inline-check">
+                <input type="checkbox" id="preventSleepDuringDownloads" checked>
+                <span>Evitar suspensión mientras haya descargas activas</span>
+            </label>
+        </div>
+
+        <div class="card">
             <h2>Actualizaciones desde GitHub</h2>
             <p class="section-copy">Repositorio conectado: <a href="https://github.com/rafaeln0h/YT-Descargar" target="_blank" rel="noopener noreferrer">rafaeln0h/YT-Descargar</a>. Los avisos se activan solo con Releases publicadas, nunca con commits incompletos.</p>
             <label class="inline-check">
@@ -636,6 +645,14 @@
             <label class="inline-check" style="margin-top:12px;">
                 <input type="checkbox" id="analyzeAudioLoudness">
                 <span>Calcular loudness y ReplayGain al aplicar (más lento, no altera el audio)</span>
+            </label>
+            <label class="inline-check">
+                <input type="checkbox" id="repairCoversDuringMetadata" checked>
+                <span>Buscar e incrustar covers faltantes al aplicar reparación</span>
+            </label>
+            <label class="inline-check">
+                <input type="checkbox" id="repairLyricsDuringMetadata" checked>
+                <span>Buscar e incrustar letras faltantes con LRCLIB cuando haya coincidencia</span>
             </label>
             <div class="hint" id="metadataRepairStatus">Primero ejecuta la simulación. Cada aplicación crea respaldos y un journal reversible.</div>
             <div class="hint" id="coverRepairStatus">Reemplaza thumbnails de video por covers cuadrados de álbum cuando existe una coincidencia confiable.</div>
@@ -748,6 +765,7 @@
             document.getElementById('sleepInterval').value = config.sleep_interval ?? 0;
             document.getElementById('maxSleepInterval').value = config.max_sleep_interval ?? 0;
             document.getElementById('checkForUpdates').checked = config.check_for_updates !== false;
+            document.getElementById('preventSleepDuringDownloads').checked = config.prevent_sleep_during_downloads !== false;
             updateSingleTemplateState();
             updatePlaylistTemplateState();
             updateStructurePreview();
@@ -809,7 +827,8 @@
                 concurrent_fragments: Number(document.getElementById('concurrentFragments').value || 1),
                 sleep_interval: Number(document.getElementById('sleepInterval').value || 0),
                 max_sleep_interval: Number(document.getElementById('maxSleepInterval').value || 0),
-                check_for_updates: document.getElementById('checkForUpdates').checked
+                check_for_updates: document.getElementById('checkForUpdates').checked,
+                prevent_sleep_during_downloads: document.getElementById('preventSleepDuringDownloads').checked
             };
         }
 
@@ -866,7 +885,9 @@
                     body: JSON.stringify({
                         apply: applyChanges,
                         enrich: true,
-                        analyze_audio: applyChanges && document.getElementById('analyzeAudioLoudness').checked
+                        analyze_audio: applyChanges && document.getElementById('analyzeAudioLoudness').checked,
+                        repair_covers: applyChanges && document.getElementById('repairCoversDuringMetadata').checked,
+                        repair_lyrics: applyChanges && document.getElementById('repairLyricsDuringMetadata').checked
                     })
                 });
                 const initial = await response.json();

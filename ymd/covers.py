@@ -9,6 +9,7 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import urlparse
 
+import musicbrainzngs
 import requests
 from mutagen import File as MutagenFile
 from mutagen.flac import FLAC, Picture
@@ -17,16 +18,24 @@ from mutagen.mp4 import MP4, MP4Cover
 from mutagen.wave import WAVE
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from .version import VERSION
+
 ALLOWED_COVER_HOSTS = {
     "coverartarchive.org",
     "archive.org",
     "i.ytimg.com",
     "i9.ytimg.com",
     "lh3.googleusercontent.com",
+    "yt3.googleusercontent.com",
     "cdn-images.dzcdn.net",
     "e-cdns-images.dzcdn.net",
 }
 MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
+
+try:
+    musicbrainzngs.set_useragent("YT-Descargar", VERSION)
+except Exception:
+    pass
 
 
 def clean_artist(value: str) -> str:
@@ -131,6 +140,123 @@ def download_square_cover(
     return normalize_cover_bytes(b"".join(chunks))
 
 
+def _download_cover_candidate(
+    url: str,
+    source: str,
+    *,
+    http_get=requests.get,
+) -> tuple[bytes, dict[str, str | int]] | None:
+    try:
+        cover_bytes, width, height = download_square_cover(url, http_get=http_get)
+        return cover_bytes, {
+            "cover_source": source,
+            "cover_source_url": url,
+            "cover_width": width,
+            "cover_height": height,
+        }
+    except Exception:
+        return None
+
+
+def _deezer_cover_url(
+    artist: str,
+    album: str,
+    *,
+    http_get=requests.get,
+) -> str:
+    try:
+        response = http_get(
+            "https://api.deezer.com/search/album",
+            params={"q": f'artist:"{artist}" album:"{album}"'},
+            timeout=10,
+        )
+        response.raise_for_status()
+        candidates = response.json().get("data") or []
+        wanted_artist = normalized_identity(artist)
+        wanted_album = normalized_identity(album)
+
+        def match_score(item: dict) -> int:
+            found_artist = normalized_identity((item.get("artist") or {}).get("name"))
+            found_album = normalized_identity(item.get("title"))
+            album_score = 3 if found_album == wanted_album else 1 if wanted_album in found_album else 0
+            artist_score = 2 if found_artist == wanted_artist else 1 if wanted_artist in found_artist else 0
+            return album_score + artist_score
+
+        ranked = sorted(candidates, key=match_score, reverse=True)
+        if not ranked or match_score(ranked[0]) < 4:
+            return ""
+        item = ranked[0]
+        return item.get("cover_xl") or item.get("cover_big") or item.get("cover_medium") or ""
+    except Exception:
+        return ""
+
+
+def resolve_cover_art(
+    metadata: dict,
+    *,
+    http_get=requests.get,
+    musicbrainz_search=musicbrainzngs.search_releases,
+) -> tuple[bytes, dict[str, str | int]] | None:
+    artist = clean_artist(metadata.get("album_artist") or metadata.get("artist") or "")
+    album = clean_album(metadata.get("album") or "")
+    collection_kind = str(metadata.get("collection_kind") or "")
+    playlist_cover = str(metadata.get("playlist_cover_url") or "")
+    track_thumbnail = str(metadata.get("thumbnail_url") or "")
+
+    if collection_kind == "official_album":
+        result = _download_cover_candidate(playlist_cover, "youtube_music_album", http_get=http_get)
+        if result:
+            return result
+
+    release_id = str(metadata.get("musicbrainz_releaseid") or "")
+    if release_id:
+        result = _download_cover_candidate(
+            f"https://coverartarchive.org/release/{release_id}/front",
+            "cover_art_archive",
+            http_get=http_get,
+        )
+        if result:
+            return result
+
+    if artist and album:
+        try:
+            search = musicbrainz_search(query=f'artist:"{artist}" release:"{album}"', limit=3)
+            for release in search.get("release-list") or []:
+                if not musicbrainz_release_matches(release, artist, album):
+                    continue
+                release_id = release.get("id")
+                if not release_id:
+                    continue
+                result = _download_cover_candidate(
+                    f"https://coverartarchive.org/release/{release_id}/front",
+                    "cover_art_archive",
+                    http_get=http_get,
+                )
+                if result:
+                    return result
+        except Exception:
+            pass
+
+        deezer_url = _deezer_cover_url(artist, album, http_get=http_get)
+        result = _download_cover_candidate(deezer_url, "deezer_album", http_get=http_get)
+        if result:
+            return result
+
+    result = _download_cover_candidate(playlist_cover, "youtube_music_playlist", http_get=http_get)
+    if result:
+        return result
+    return _download_cover_candidate(track_thumbnail, "youtube_thumbnail_cropped", http_get=http_get)
+
+
+def download_and_apply_cover(file_path: str | Path, metadata: dict) -> dict[str, str | int]:
+    resolved = resolve_cover_art(metadata)
+    if not resolved:
+        return {}
+    cover_bytes, cover_metadata = resolved
+    write_cover(file_path, cover_bytes)
+    return cover_metadata
+
+
 def write_cover(file_path: str | Path, cover_bytes: bytes) -> None:
     """Replace the front cover in common audio containers."""
 
@@ -190,3 +316,46 @@ def write_cover(file_path: str | Path, cover_bytes: bytes) -> None:
         return
 
     raise ValueError(f"El formato {suffix or 'desconocido'} no admite covers")
+
+
+def remove_cover(file_path: str | Path) -> None:
+    path = Path(file_path)
+    suffix = path.suffix.lower()
+    if suffix == ".mp3":
+        try:
+            tags = ID3(path)
+        except ID3NoHeaderError:
+            return
+        tags.delall("APIC")
+        tags.save(path, v2_version=4)
+        return
+
+    if suffix in {".m4a", ".mp4"}:
+        audio = MP4(path)
+        audio.pop("covr", None)
+        audio.save()
+        return
+
+    if suffix == ".flac":
+        audio = FLAC(path)
+        audio.clear_pictures()
+        audio.save()
+        return
+
+    if suffix in {".ogg", ".oga", ".opus"}:
+        audio = MutagenFile(path)
+        if audio is None or audio.tags is None:
+            return
+        try:
+            del audio["metadata_block_picture"]
+        except KeyError:
+            pass
+        audio.save()
+        return
+
+    if suffix == ".wav":
+        audio = WAVE(path)
+        if audio.tags is None:
+            return
+        audio.tags.delall("APIC")
+        audio.save()

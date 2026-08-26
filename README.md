@@ -119,7 +119,7 @@ docs/                    Diseño, fuentes, roadmap y operación
 | `GET/POST /api/metadata/overrides` | Consulta o registra correcciones manuales |
 | `GET /api/maintenance/repair-covers` | Estado de reparación de covers |
 | `POST /api/maintenance/repair-covers` | Inicia la reparación en segundo plano |
-| `GET/POST /api/maintenance/repair-metadata` | Simula, aplica o revierte reparación de tags |
+| `GET/POST /api/maintenance/repair-metadata` | Simula o aplica reparación de tags, organización, covers y letras |
 
 ### Publicar una actualización
 

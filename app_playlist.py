@@ -27,6 +27,25 @@ from ymd.covers import (
     write_cover,
 )
 from ymd.enrichment import enrich_metadata
+from ymd.jobs import (
+    ACTIVE_DOWNLOAD_STATES,
+    active_download_count,
+    has_active_work,
+    is_active_queue_status,
+    sorted_queue_items,
+)
+from ymd.jobs import (
+    batch_signature as make_batch_signature,
+)
+from ymd.jobs import (
+    find_active_duplicate_queue as find_duplicate_queue,
+)
+from ymd.jobs import (
+    public_batch_job as public_persistent_job,
+)
+from ymd.jobs import (
+    update_queue_state as apply_queue_patch,
+)
 from ymd.logging_config import YTDLPLogger, setup_logging
 from ymd.lyrics import lookup_lrclib
 from ymd.metadata import (
@@ -41,6 +60,7 @@ from ymd.metadata import (
     write_metadata as write_metadata_tags,
 )
 from ymd.overrides import apply_metadata_overrides, load_overrides, upsert_override
+from ymd.power import POWER_INHIBITOR
 from ymd.repair import repair_library as repair_media_library
 from ymd.routes import create_services_blueprint
 from ymd.runtime import normalize_player_client, youtube_extractor_args, yt_dlp_runtime_options
@@ -72,7 +92,6 @@ QUEUE_ID = 0
 QUEUE_LOCK = threading.Lock()
 HISTORY_LOCK = threading.Lock()
 APP_STARTED_AT = datetime.now()
-ACTIVE_DOWNLOAD_STATES = {'iniciando', 'analizando', 'descargando', 'pausado'}
 BATCH_LOCK = threading.Lock()
 BATCH_WAKE = threading.Event()
 BATCH_JOBS = []
@@ -135,6 +154,7 @@ DEFAULT_CONFIG = {
     'concurrent_fragments': 1,
     'sleep_interval': 0,
     'max_sleep_interval': 0,
+    'prevent_sleep_during_downloads': True,
     'auto_metadata': True,
     'metadata_sources': ['ytmusic', 'musicbrainz', 'acoustid', 'discogs', 'manual'],
     'metadata_min_confidence': 0.90,
@@ -334,26 +354,12 @@ def next_queue_id():
         return QUEUE_ID
 
 
-def is_active_queue_status(status):
-    return status in ACTIVE_DOWNLOAD_STATES
-
-
 def find_active_duplicate_queue(kind, source_url):
-    target_kind = (kind or '').strip().lower() or 'single'
-    normalized_url = normalize_input_url(source_url)
-    for queue in DOWNLOAD_QUEUE.values():
-        if (queue.get('type') or '').lower() != target_kind:
-            continue
-        if not is_active_queue_status(queue.get('status')):
-            continue
-        if normalize_input_url(queue.get('source_url')) == normalized_url:
-            return queue.get('queue_id')
-    return None
+    return find_duplicate_queue(DOWNLOAD_QUEUE.values(), kind, source_url, normalize_input_url)
 
 
 def update_queue_state(queue_id, patch):
-    if queue_id in DOWNLOAD_QUEUE:
-        DOWNLOAD_QUEUE[queue_id].update(patch)
+    return apply_queue_patch(DOWNLOAD_QUEUE, queue_id, patch)
 
 
 def apply_queue_control(queue_id):
@@ -425,17 +431,11 @@ def save_batch_jobs_locked():
 
 
 def batch_signature(kind, payload):
-    return f"{(kind or 'single').lower()}|{normalize_input_url((payload or {}).get('url'))}"
+    return make_batch_signature(kind, payload, normalize_input_url)
 
 
 def public_batch_job(item):
-    return {
-        key: value for key, value in item.items()
-        if key != 'payload'
-    } | {
-        'source_url': (item.get('payload') or {}).get('url', ''),
-        'type': item.get('kind', 'single'),
-    }
+    return public_persistent_job(item)
 
 
 def enqueue_batch_jobs(items):
@@ -698,7 +698,8 @@ def build_runtime_config(request_data):
         'embed_subtitles',
         'use_download_archive',
         'embed_extended_metadata',
-        'check_for_updates'
+        'check_for_updates',
+        'prevent_sleep_during_downloads'
     ):
         if key in request_data:
             config[key] = bool(request_data.get(key))
@@ -947,6 +948,16 @@ def extract_browse_id(url):
     return None
 
 
+def extract_music_channel_id(url):
+    parsed = urlparse(url)
+    if parsed.netloc.lower() != 'music.youtube.com':
+        return ''
+    parts = [p for p in parsed.path.split('/') if p]
+    if len(parts) >= 2 and parts[0] == 'channel' and parts[1].startswith('UC'):
+        return parts[1]
+    return ''
+
+
 def get_text_runs(node):
     if not isinstance(node, dict):
         return ''
@@ -1104,7 +1115,7 @@ def discover_music_artist_items(url):
     discovered = []
     title = ''
     artist = 'Unknown'
-    channel_id = ''
+    channel_id = extract_music_channel_id(url)
 
     for source, candidate in candidates:
         info = extract_url_info(candidate, url_type='channel', timeout=18)
@@ -1134,6 +1145,7 @@ def discover_music_artist_items(url):
 
     catalog = discover_ytmusic_artist_catalog(
         artist_name=title or artist,
+        artist_browse_id=channel_id,
         channel_id=channel_id,
     )
     catalog_items = catalog.get('items', []) if catalog.get('status') == 'ok' else []
@@ -1329,6 +1341,8 @@ def start_single_download(data, queue_id=None):
         'catalog_number': (data.get('catalog_number') or '').strip(),
         'barcode': (data.get('barcode') or '').strip(),
         'mood': (data.get('mood') or '').strip(),
+        'thumbnail_url': (data.get('thumbnail') or data.get('thumbnail_url') or '').strip(),
+        'playlist_cover_url': (data.get('playlist_cover_url') or '').strip(),
     }
     metadata = apply_metadata_defaults(
         metadata,
@@ -1858,6 +1872,9 @@ def playlist_download_worker(
     collection_kind='playlist',
     playlist_cover='',
 ):
+    power_guard_enabled = bool(config.get('prevent_sleep_during_downloads', True))
+    if power_guard_enabled:
+        POWER_INHIBITOR.acquire()
     try:
         apply_queue_control(queue_id)
         items = selected_items or []
@@ -1947,6 +1964,7 @@ def playlist_download_worker(
                 'playlist_track': idx,
                 'playlist_total': total,
                 'playlist_cover_url': video.get('playlist_cover_url') or playlist_cover,
+                'thumbnail_url': video.get('thumbnail') or video.get('thumbnail_url') or '',
                 'collection_kind': item_collection_kind,
                 'release_type': video.get('release_type', ''),
                 'compilation': item_collection_kind == 'playlist' and mixed_artists,
@@ -2072,6 +2090,9 @@ def playlist_download_worker(
             'error': str(e),
             'progress': DOWNLOAD_QUEUE[queue_id].get('progress', 0),
         })
+    finally:
+        if power_guard_enabled:
+            POWER_INHIBITOR.release()
 
 
 def build_output_paths(metadata, config):
@@ -2357,6 +2378,9 @@ def apply_lyrics_tag(file_path, lyrics_text, lang='spa', source='', source_id=''
 
 def download_worker(queue_id, url, metadata, config, is_playlist=False, current=0, total=0):
     output_path = Path(config.get('download_path', Path.home()))
+    power_guard_enabled = bool(config.get('prevent_sleep_during_downloads', True))
+    if power_guard_enabled:
+        POWER_INHIBITOR.acquire()
     try:
         apply_queue_control(queue_id)
         # Flat playlist extraction is intentionally fast but often lacks the
@@ -2682,6 +2706,9 @@ def download_worker(queue_id, url, metadata, config, is_playlist=False, current=
         else:
             raise
         return 'error'
+    finally:
+        if power_guard_enabled:
+            POWER_INHIBITOR.release()
 
 
 def update_progress(queue_id, d, is_playlist=False, current=0, total=0):
@@ -2858,24 +2885,26 @@ def get_status(queue_id):
 
 @app.route('/api/health')
 def health_check():
+    active_downloads = active_download_count(DOWNLOAD_QUEUE.values())
     return jsonify({
         'service': 'ymd',
         'version': VERSION,
         'started_at': APP_STARTED_AT.isoformat(timespec='seconds'),
-        'active_downloads': sum(
-            1 for queue in DOWNLOAD_QUEUE.values()
-            if is_active_queue_status(queue.get('status'))
-        ),
+        'active_downloads': active_downloads,
+        'sleep_prevention': POWER_INHIBITOR.status(),
+    })
+
+
+@app.route('/api/system/power')
+def system_power_status():
+    return jsonify(POWER_INHIBITOR.status() | {
+        'enabled': bool(load_config().get('prevent_sleep_during_downloads', True)),
     })
 
 
 @app.route('/api/queue')
 def get_queue():
-    items = sorted(
-        DOWNLOAD_QUEUE.values(),
-        key=lambda x: x.get('queue_id', 0),
-        reverse=True
-    )
+    items = sorted_queue_items(DOWNLOAD_QUEUE.values())
     return jsonify(items)
 
 
@@ -3056,13 +3085,7 @@ def validate_history_item(history_id):
 
 
 def has_active_downloads():
-    for queue in DOWNLOAD_QUEUE.values():
-        if queue.get('status') in ACTIVE_DOWNLOAD_STATES:
-            return True
-    return any(
-        item.get('status') in {'pending', 'starting', 'running'}
-        for item in load_batch_jobs()
-    )
+    return has_active_work(DOWNLOAD_QUEUE.values(), load_batch_jobs())
 
 
 @app.route('/api/history/clear', methods=['POST'])
@@ -3178,7 +3201,15 @@ def repair_covers():
     return jsonify({'status': 'starting', 'root': str(library_root)}), 202
 
 
-def metadata_repair_worker(library_root, *, apply=False, enrich=True, analyze_audio=False):
+def metadata_repair_worker(
+    library_root,
+    *,
+    apply=False,
+    enrich=True,
+    analyze_audio=False,
+    repair_covers=True,
+    repair_lyrics=True,
+):
     try:
         ffmpeg_executable = 'ffmpeg'
         if FFMPEG_PATH:
@@ -3189,6 +3220,8 @@ def metadata_repair_worker(library_root, *, apply=False, enrich=True, analyze_au
             apply=apply,
             enrich=enrich,
             analyze_audio=analyze_audio,
+            repair_covers=repair_covers,
+            repair_lyrics=repair_lyrics,
             ffmpeg_path=ffmpeg_executable,
         )
         with METADATA_REPAIR_LOCK:
@@ -3219,6 +3252,8 @@ def repair_metadata_library():
     apply_changes = bool(payload.get('apply'))
     enrich = payload.get('enrich') is not False
     analyze_audio = bool(payload.get('analyze_audio'))
+    repair_covers = payload.get('repair_covers') is not False
+    repair_lyrics = payload.get('repair_lyrics') is not False
     with METADATA_REPAIR_LOCK:
         if METADATA_REPAIR_STATE.get('status') in {'starting', 'running'}:
             return jsonify(dict(METADATA_REPAIR_STATE)), 202
@@ -3236,6 +3271,8 @@ def repair_metadata_library():
             'apply': apply_changes,
             'enrich': enrich,
             'analyze_audio': analyze_audio,
+            'repair_covers': repair_covers,
+            'repair_lyrics': repair_lyrics,
         },
         daemon=True,
     )

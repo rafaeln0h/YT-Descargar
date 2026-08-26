@@ -26,8 +26,10 @@ from mutagen.mp4 import MP4
 from mutagen.wave import WAVE
 
 from .audio_analysis import analyze_loudness
+from .covers import download_and_apply_cover, remove_cover, write_cover
 from .enrichment import enrich_with_musicbrainz
 from .library import read_embedded_cover, read_embedded_lyrics
+from .lyrics import lookup_lrclib
 from .metadata import ADVANCED_FIELDS, PROVENANCE_FIELDS, write_lyrics, write_metadata
 
 JOURNAL_SCHEMA_VERSION = 1
@@ -301,12 +303,82 @@ def read_embedded_metadata(path: str | Path) -> dict[str, Any]:
     media_path = Path(path)
     suffix = media_path.suffix.lower()
     if suffix in {".mp3", ".wav"}:
-        return _read_id3_metadata(media_path)
-    if suffix in {".m4a", ".mp4"}:
-        return _read_mp4_metadata(media_path)
-    if suffix in {".flac", ".ogg", ".oga", ".opus"}:
-        return _read_vorbis_metadata(media_path)
-    return {}
+        result = _read_id3_metadata(media_path)
+    elif suffix in {".m4a", ".mp4"}:
+        result = _read_mp4_metadata(media_path)
+    elif suffix in {".flac", ".ogg", ".oga", ".opus"}:
+        result = _read_vorbis_metadata(media_path)
+    else:
+        return {}
+    try:
+        media = MutagenFile(media_path)
+        duration = getattr(getattr(media, "info", None), "length", None)
+        if duration:
+            result["duration"] = int(float(duration))
+    except Exception:
+        pass
+    return result
+
+
+def _repair_cover_and_lyrics(
+    path: Path,
+    metadata: Mapping[str, Any],
+    *,
+    repair_covers: bool,
+    repair_lyrics: bool,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    updated_metadata = dict(metadata)
+    if repair_covers:
+        if read_embedded_cover(path):
+            result["cover_repair_status"] = "present"
+        else:
+            try:
+                cover_metadata = download_and_apply_cover(path, updated_metadata)
+                if cover_metadata:
+                    updated_metadata.update(cover_metadata)
+                    write_metadata(path, updated_metadata)
+                    result["cover_repair_status"] = "updated"
+                    result["cover_metadata"] = cover_metadata
+                else:
+                    result["cover_repair_status"] = "not_found"
+            except Exception as exc:
+                result["cover_repair_status"] = "error"
+                result["cover_repair_error"] = str(exc)
+
+    if repair_lyrics:
+        if read_embedded_lyrics(path):
+            result["lyrics_repair_status"] = "present"
+        else:
+            try:
+                match = lookup_lrclib(
+                    str(updated_metadata.get("artist") or ""),
+                    str(updated_metadata.get("title") or ""),
+                    str(updated_metadata.get("album") or ""),
+                    int(float(updated_metadata.get("duration") or 0)),
+                )
+                lyrics = str(match.get("lyrics") or "")
+                if lyrics:
+                    write_lyrics(
+                        path,
+                        lyrics,
+                        language="und",
+                        source="lrclib",
+                        source_id=str(match.get("lrclib_id") or ""),
+                    )
+                    result["lyrics_repair_status"] = "updated"
+                    result["lyrics_source"] = "lrclib"
+                    result["lyrics_source_id"] = str(match.get("lrclib_id") or "")
+                elif match.get("instrumental"):
+                    result["lyrics_repair_status"] = "instrumental"
+                    result["lyrics_source"] = "lrclib"
+                    result["lyrics_source_id"] = str(match.get("lrclib_id") or "")
+                else:
+                    result["lyrics_repair_status"] = "not_found"
+            except Exception as exc:
+                result["lyrics_repair_status"] = "error"
+                result["lyrics_repair_error"] = str(exc)
+    return result
 
 
 def _positive_integer(value: Any) -> int | None:
@@ -525,6 +597,50 @@ def _restore_tag_backup(path: Path, backup_path: Path) -> None:
     lyrics = str(payload.get("lyrics") or "")
     if lyrics:
         write_lyrics(path, lyrics)
+    else:
+        _remove_lyrics(path)
+    cover = payload.get("cover")
+    if isinstance(cover, Mapping) and cover.get("data_base64"):
+        write_cover(path, base64.b64decode(str(cover["data_base64"])))
+    else:
+        remove_cover(path)
+
+
+def _remove_lyrics(path: Path) -> None:
+    suffix = path.suffix.lower()
+    if suffix in {".mp3", ".wav"}:
+        try:
+            audio = WAVE(path) if suffix == ".wav" else ID3(path)
+            tags = audio.tags if suffix == ".wav" else audio
+            if tags is None:
+                return
+            tags.delall("USLT")
+            if suffix == ".wav":
+                audio.save()
+            else:
+                tags.save(path, v2_version=4)
+        except Exception:
+            return
+    elif suffix in {".m4a", ".mp4"}:
+        try:
+            audio = MP4(path)
+            audio.pop("\xa9lyr", None)
+            audio.save()
+        except Exception:
+            return
+    elif suffix in {".flac", ".ogg", ".oga", ".opus"}:
+        try:
+            audio = MutagenFile(path)
+            if audio is None or audio.tags is None:
+                return
+            for key in ("LYRICS", "lyrics"):
+                try:
+                    del audio[key]
+                except KeyError:
+                    pass
+            audio.save()
+        except Exception:
+            return
 
 
 @contextmanager
@@ -551,6 +667,8 @@ def apply_repair_plan(
     journal_path: str | Path,
     *,
     analyze_audio: bool = False,
+    repair_covers: bool = False,
+    repair_lyrics: bool = False,
     ffmpeg_path: str | Path = "ffmpeg",
 ) -> dict[str, Any]:
     """Apply a previously built plan without overwriting or leaving the root."""
@@ -606,6 +724,14 @@ def apply_repair_plan(
                     entry["audio_analysis_status"] = analysis.get("audio_analysis_status", "failed")
                     entry["metadata_after"] = metadata_after
                 write_metadata(destination, metadata_after)
+                asset_result = _repair_cover_and_lyrics(
+                    destination,
+                    metadata_after,
+                    repair_covers=repair_covers,
+                    repair_lyrics=repair_lyrics,
+                )
+                if asset_result:
+                    entry.update(asset_result)
                 entry["status"] = "completed"
                 entry["completed_at"] = _utc_now()
             except Exception as exc:
@@ -654,6 +780,8 @@ def repair_library(
     journal_path: str | Path | None = None,
     enricher: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
     analyze_audio: bool = False,
+    repair_covers: bool = False,
+    repair_lyrics: bool = False,
     ffmpeg_path: str | Path = "ffmpeg",
 ) -> dict[str, Any]:
     """Plan a repair and optionally apply it.  Dry-run is the default."""
@@ -672,6 +800,8 @@ def repair_library(
         plan,
         journal_file,
         analyze_audio=analyze_audio,
+        repair_covers=repair_covers,
+        repair_lyrics=repair_lyrics,
         ffmpeg_path=ffmpeg_path,
     )
     result["journal_path"] = str(journal_file)

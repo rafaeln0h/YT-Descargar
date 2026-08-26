@@ -2,8 +2,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from mutagen.id3 import ID3, TALB, TDRC, TIT2, TPE1, TPE2, TRCK
+from mutagen.id3 import APIC, ID3, TALB, TDRC, TIT2, TPE1, TPE2, TRCK
 
 from ymd.repair import (
     build_repair_plan,
@@ -160,6 +161,57 @@ class RepairLibraryTests(unittest.TestCase):
             self.assertFalse(migrated.exists())
             self.assertEqual(rolled_back["summary"]["completed"], 1)
             self.assertEqual(json.loads(rollback_journal.read_text(encoding="utf-8"))["status"], "completed")
+
+    def test_apply_can_repair_cover_and_lyrics_and_rollback_restores_original_assets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "entrada" / "song.mp3"
+            write_test_mp3(
+                source,
+                title="Tema",
+                artist="Artista",
+                album_artist="Artista",
+                album="Album",
+                year="2024",
+                track="1",
+            )
+
+            def fake_enricher(values):
+                return {**values, "duration": 180, "musicbrainz_releaseid": "release-id"}
+
+            def fake_cover(path, metadata):
+                tags = ID3(path)
+                tags.add(APIC(encoding=3, mime="image/jpeg", type=3, desc="Front Cover", data=b"cover"))
+                tags.save(path, v2_version=4)
+                return {"cover_source": "test", "cover_width": 600, "cover_height": 600}
+
+            with (
+                patch("ymd.repair.download_and_apply_cover", side_effect=fake_cover),
+                patch("ymd.repair.lookup_lrclib", return_value={"lyrics": "Linea uno", "lrclib_id": "lyr-1"}),
+            ):
+                apply_journal = root / "apply.json"
+                applied = repair_library(
+                    root,
+                    apply=True,
+                    enrich=True,
+                    enricher=fake_enricher,
+                    repair_covers=True,
+                    repair_lyrics=True,
+                    journal_path=apply_journal,
+                )
+
+            migrated = root / "Artista" / "2024 - Album" / "01 - Tema.mp3"
+            self.assertEqual(applied["entries"][0]["cover_repair_status"], "updated")
+            self.assertEqual(applied["entries"][0]["lyrics_repair_status"], "updated")
+            self.assertEqual(len(ID3(migrated).getall("APIC")), 1)
+            self.assertEqual(ID3(migrated).getall("USLT")[0].text, "Linea uno")
+
+            rollback_library_repair(root, apply_journal, journal_path=root / "rollback.json")
+
+            restored = root / "entrada" / "song.mp3"
+            self.assertTrue(restored.exists())
+            self.assertEqual(ID3(restored).getall("APIC"), [])
+            self.assertEqual(ID3(restored).getall("USLT"), [])
 
     def test_rollback_recovers_move_left_between_journal_updates(self):
         with tempfile.TemporaryDirectory() as directory:

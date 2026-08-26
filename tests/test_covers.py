@@ -9,8 +9,10 @@ from PIL import Image
 from ymd.covers import (
     clean_album,
     clean_artist,
+    download_square_cover,
     musicbrainz_release_matches,
     normalize_cover_bytes,
+    resolve_cover_art,
     write_cover,
 )
 
@@ -55,6 +57,58 @@ class CoverTests(unittest.TestCase):
             frames = ID3(media).getall("APIC")
         self.assertEqual(len(frames), 1)
         self.assertEqual(frames[0].desc, "Front Cover")
+
+    def test_accepts_youtube_music_artist_cover_host(self):
+        image = Image.new("RGB", (544, 544), "#1144aa")
+        raw = io.BytesIO()
+        image.save(raw, format="JPEG")
+
+        class Response:
+            url = "https://yt3.googleusercontent.com/example=w544-h544-l90-rj"
+            headers = {"Content-Type": "image/jpeg"}
+
+            def raise_for_status(self):
+                return None
+
+            def iter_content(self, _chunk_size):
+                yield raw.getvalue()
+
+        cover, width, height = download_square_cover(
+            "https://yt3.googleusercontent.com/example=w544-h544-l90-rj",
+            http_get=lambda *args, **kwargs: Response(),
+        )
+
+        self.assertGreater(len(cover), 0)
+        self.assertEqual((width, height), (544, 544))
+
+    def test_resolves_cover_from_existing_musicbrainz_release_id_first(self):
+        image = Image.new("RGB", (600, 600), "#1144aa")
+        raw = io.BytesIO()
+        image.save(raw, format="JPEG")
+
+        class Response:
+            url = "https://coverartarchive.org/release/mbid/front"
+            headers = {"Content-Type": "image/jpeg"}
+
+            def raise_for_status(self):
+                return None
+
+            def iter_content(self, _chunk_size):
+                yield raw.getvalue()
+
+        def search_should_not_run(**_kwargs):
+            raise AssertionError("MusicBrainz search should not run when release id is already known")
+
+        resolved = resolve_cover_art(
+            {"musicbrainz_releaseid": "mbid", "artist": "Artist", "album": "Album"},
+            http_get=lambda *args, **kwargs: Response(),
+            musicbrainz_search=search_should_not_run,
+        )
+
+        self.assertIsNotNone(resolved)
+        _cover, metadata = resolved
+        self.assertEqual(metadata["cover_source"], "cover_art_archive")
+        self.assertEqual(metadata["cover_source_url"], "https://coverartarchive.org/release/mbid/front")
 
 
 if __name__ == "__main__":

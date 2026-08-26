@@ -69,6 +69,22 @@ el inicio si hay descargas activas o si ya existe otra reparación en ejecución
 La operación se inicia explícitamente desde **Configuración > Sistema**; no se ejecuta
 automáticamente al abrir la aplicación.
 
+## Mantenimiento de metadatos
+
+### `GET /api/maintenance/repair-metadata`
+
+Devuelve el estado de la simulación o aplicación de reparación de tags,
+organización y enriquecimiento.
+
+### `POST /api/maintenance/repair-metadata`
+
+Recibe opciones como `apply`, `enrich`, `analyze_audio`, `repair_covers` y
+`repair_lyrics`. En simulación escribe un journal sin mover archivos. En modo
+`apply` crea respaldo reversible, reetiqueta, reorganiza cuando todos los campos
+requeridos son confiables y puede incrustar covers/letras faltantes. MusicBrainz,
+Cover Art Archive, Deezer y LRCLIB son best-effort: una caída externa no invalida
+el archivo local ni detiene la reparación completa.
+
 ## Biblioteca
 
 ### `GET /api/library?limit=300&q=texto`

@@ -49,6 +49,12 @@
         return hours ? `${hours}:${minutes.toString().padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
     }
 
+    function percent(part, total) {
+        const denominator = Math.max(0, Number(total || 0));
+        if (!denominator) return "0%";
+        return `${Math.round((Number(part || 0) / denominator) * 100)}%`;
+    }
+
     function showToast(message, timeout = 4200) {
         const toast = byId("libraryToast");
         if (!toast) return;
@@ -71,7 +77,8 @@
 
     function coverNode(url, label, className = "library-cover") {
         const wrap = element("span", `${className}-wrap`);
-        const fallback = element("span", `${className}-fallback`, (label || "♪").trim().slice(0, 1).toUpperCase());
+        const fallbackLabel = (label || "YT").trim().slice(0, 2).toUpperCase();
+        const fallback = element("span", `${className}-fallback`, fallbackLabel);
         wrap.appendChild(fallback);
         if (url) {
             const image = element("img", className);
@@ -128,11 +135,20 @@
         return card;
     }
 
+    function metric(label, value, detail = "") {
+        const node = element("div", "library-metric");
+        node.appendChild(element("strong", "", value));
+        node.appendChild(element("span", "", label));
+        if (detail) node.appendChild(element("em", "", detail));
+        return node;
+    }
+
     function section(title, items, kind, limit = 8) {
         if (!items.length) return null;
         const block = element("section", "library-section");
         const head = element("div", "library-section-head");
         head.appendChild(element("h3", "", title));
+        head.appendChild(element("span", "", `${items.length} disponibles`));
         if (items.length > limit) {
             head.appendChild(button("Ver todo", "library-text-button", () => setView(`${kind}s`)));
         }
@@ -152,13 +168,14 @@
     function trackRow(item, index, contextItems) {
         const row = button("", `library-track-row${item.id === state.currentId ? " is-playing" : ""}`, () => playCollection(contextItems, false, item.id));
         row.dataset.mediaId = item.id;
-        row.appendChild(element("span", "library-track-number", item.id === state.currentId ? "▶" : String(index + 1)));
+        row.appendChild(element("span", "library-track-number", item.id === state.currentId ? "ON" : String(index + 1)));
         row.appendChild(coverNode(item.artwork_url, item.title, "library-track-cover"));
         const copy = element("span", "library-track-copy");
         copy.appendChild(element("strong", "", item.title || item.name));
         copy.appendChild(element("span", "", [item.artist || item.album_artist, item.album].filter(Boolean).join(" · ")));
         row.appendChild(copy);
         const badges = element("span", "library-track-badges");
+        if (item.artwork_url) badges.appendChild(element("span", "media-badge media-badge--cover", "Cover"));
         if (item.has_lyrics) badges.appendChild(element("span", "media-badge media-badge--lyrics", "Letra"));
         if (item.kind === "video") badges.appendChild(element("span", "media-badge media-badge--video", "Video"));
         badges.appendChild(element("span", "media-badge", (item.format || "").toUpperCase()));
@@ -175,20 +192,28 @@
 
     function renderHero() {
         const summary = state.catalog.summary || {};
-        const hero = element("section", "library-home-hero");
-        const copy = element("div", "library-home-copy");
-        copy.appendChild(element("span", "ymd-brand-kicker", "Biblioteca inteligente"));
-        copy.appendChild(element("h3", "", "Todo lo que descargaste, listo para sonar"));
-        copy.appendChild(element("p", "", `${summary.items || 0} archivos · ${summary.artists || 0} artistas · ${summary.albums || 0} álbumes · ${summary.with_lyrics || 0} con letras`));
-        const actions = element("div", "library-actions");
+        const total = Number(summary.items || state.items.length || 0);
+        const withArtwork = Number(summary.with_cover || state.items.filter((item) => item.artwork_url).length || 0);
+        const withLyrics = Number(summary.with_lyrics || state.items.filter((item) => item.has_lyrics).length || 0);
+        const audioItems = state.items.filter((item) => item.kind === "audio");
+        const videoItems = state.items.filter((item) => item.kind === "video");
+        const hero = element("section", "library-home-panel");
+        const metrics = element("div", "library-metrics");
+        metrics.append(
+            metric("Archivos", String(total), `${audioItems.length} audio · ${videoItems.length} video`),
+            metric("Artistas", String(summary.artists || 0)),
+            metric("Álbumes", String(summary.albums || 0)),
+            metric("Con cover", percent(withArtwork, total), `${withArtwork}/${total}`),
+            metric("Con letras", percent(withLyrics, total), `${withLyrics}/${total}`)
+        );
+        const actions = element("div", "library-actions library-actions--home");
         const songs = state.items.filter((item) => item.kind === "audio");
-        actions.append(actionButton("▶ Reproducir todo", "primary", songs));
+        actions.append(actionButton("Reproducir todo", "primary", songs));
         actions.append(actionButton("Aleatorio", "secondary", songs, true));
-        copy.appendChild(actions);
-        hero.appendChild(copy);
-        const mosaic = element("div", "library-cover-mosaic");
-        state.items.filter((item) => item.artwork_url).slice(0, 4).forEach((item) => mosaic.appendChild(coverNode(item.artwork_url, item.title, "library-mosaic-cover")));
-        hero.appendChild(mosaic);
+        const repair = element("a", "library-action library-action--secondary", "Reparar tags/covers");
+        repair.href = "/settings#system";
+        actions.appendChild(repair);
+        hero.append(metrics, actions);
         return hero;
     }
 
@@ -238,13 +263,13 @@
         const head = element("div", "library-section-head library-view-head");
         head.appendChild(element("h3", "", kind === "videos" ? "Videos" : "Canciones"));
         const actions = element("div", "library-actions");
-        actions.append(actionButton("▶ Reproducir todo", "primary", items));
+        actions.append(actionButton("Reproducir todo", "primary", items));
         actions.append(actionButton("Aleatorio", "secondary", items, true));
         head.appendChild(actions);
         surface.appendChild(head);
         if (!items.length) {
             const empty = element("div", "library-empty-state library-empty-state--compact");
-            empty.appendChild(element("span", "library-empty-icon", kind === "videos" ? "▶" : "♪"));
+            empty.appendChild(element("span", "library-empty-icon", "0"));
             empty.appendChild(element("h3", "", state.query ? "No encontramos coincidencias" : kind === "videos" ? "Todavía no hay videos" : "Todavía no hay canciones"));
             empty.appendChild(element("p", "", state.query ? "Limpia o cambia la búsqueda para ver más resultados." : "Los nuevos archivos aparecerán aquí después del escaneo."));
             surface.appendChild(empty);
@@ -268,12 +293,11 @@
         const hero = element("section", `library-detail-hero library-detail-hero--${state.view}`);
         hero.appendChild(coverNode(entity.cover_url, entity.name || entity.title, "library-detail-cover"));
         const copy = element("div", "library-detail-copy");
-        copy.appendChild(button("← Volver", "library-text-button library-back", () => setView(`${state.view}s`)));
-        copy.appendChild(element("span", "ymd-brand-kicker", state.view === "artist" ? "Artista" : state.view === "album" ? "Álbum" : "Playlist"));
+        copy.appendChild(button("Volver", "library-text-button library-back", () => setView(`${state.view}s`)));
         copy.appendChild(element("h3", "", entity.name || entity.title));
         copy.appendChild(element("p", "", [entity.artist || entity.owner, entity.year, `${items.length} pistas`, formatTime(entity.duration)].filter(Boolean).join(" · ")));
         const actions = element("div", "library-actions");
-        actions.append(actionButton("▶ Reproducir", "primary", items));
+        actions.append(actionButton("Reproducir", "primary", items));
         actions.append(actionButton("Aleatorio", "secondary", items, true));
         copy.appendChild(actions);
         hero.appendChild(copy);
@@ -304,7 +328,7 @@
         }
         if (!state.items.length) {
             const empty = element("div", "library-empty-state");
-            empty.appendChild(element("span", "library-empty-icon", "♪"));
+            empty.appendChild(element("span", "library-empty-icon", "0"));
             empty.appendChild(element("h3", "", "Tu biblioteca está vacía"));
             empty.appendChild(element("p", "", "Descarga música o revisa la carpeta configurada. El reescaneo ignora archivos eliminados o dañados sin bloquear el resto."));
             empty.appendChild(button("Reescanear carpeta", "library-action library-action--primary", () => loadLibrary(true)));
@@ -446,12 +470,18 @@
         const queuePosition = state.queue.indexOf(item.id);
         if (queuePosition >= 0) state.queueIndex = queuePosition;
         shell.hidden = false;
+        document.body.classList.add("has-mini-player");
         byId("miniPlayerTitle").textContent = item.title || item.name;
         byId("miniPlayerSubtitle").textContent = [item.artist || item.album_artist, item.album].filter(Boolean).join(" · ");
         byId("miniPlayerState").textContent = item.kind === "video" ? "Reproduciendo video" : "Reproduciendo desde tu biblioteca";
         const lyricsButton = byId("playerLyrics");
-        lyricsButton.disabled = !item.has_lyrics;
-        lyricsButton.classList.toggle("has-lyrics", Boolean(item.has_lyrics));
+        if (lyricsButton) {
+            lyricsButton.disabled = !item.has_lyrics;
+            lyricsButton.textContent = item.has_lyrics ? "Ver letra" : "Sin letra";
+            lyricsButton.title = item.has_lyrics ? "Abrir letra incrustada" : "Esta canción no tiene letra incrustada";
+            lyricsButton.setAttribute("aria-label", item.has_lyrics ? "Abrir letra incrustada" : "Esta canción no tiene letra incrustada");
+            lyricsButton.classList.toggle("has-lyrics", Boolean(item.has_lyrics));
+        }
         updatePlayerArtwork(item);
         configureMediaSession(item, media);
         localStorage.setItem("ymd.lastMediaId", item.id);
@@ -505,6 +535,7 @@
             media.load();
         });
         byId("miniPlayer").hidden = true;
+        document.body.classList.remove("has-mini-player");
         byId("videoStage").hidden = true;
         closeSidePanels();
     }
@@ -608,7 +639,10 @@
 
     async function openLyrics() {
         const item = activeItem();
-        if (!item?.lyrics_url) return;
+        if (!item?.lyrics_url) {
+            showToast("Esta canción no tiene letra incrustada.");
+            return;
+        }
         const panel = byId("playerLyricsPanel");
         const content = byId("lyricsContent");
         byId("lyricsTitle").textContent = item.title || "Letra";

@@ -190,7 +190,61 @@ class DownloadHistoryRecoveryTests(unittest.TestCase):
         self.assertEqual(stored["eta"], "")
 
 
+class LocalFilesystemSafetyTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / "library"
+        self.root.mkdir()
+        self.original_config = app_playlist.CONFIG_FILE
+        app_playlist.CONFIG_FILE = Path(self.temp.name) / "config.json"
+        app_playlist.save_config({**app_playlist.DEFAULT_CONFIG, "download_path": str(self.root)})
+        self.client = app_playlist.app.test_client()
+
+    def tearDown(self):
+        app_playlist.CONFIG_FILE = self.original_config
+        self.temp.cleanup()
+
+    def test_open_folder_rejects_paths_outside_configured_library(self):
+        outside = Path(self.temp.name) / "outside"
+        outside.mkdir()
+
+        with patch.object(app_playlist.os, "startfile", create=True) as startfile:
+            response = self.client.post("/api/open-folder", json={"path": str(outside)})
+
+        self.assertEqual(response.status_code, 403)
+        startfile.assert_not_called()
+
+    def test_open_folder_allows_configured_library_path(self):
+        with patch.object(app_playlist.os, "startfile", create=True) as startfile:
+            response = self.client.post("/api/open-folder", json={"path": str(self.root)})
+
+        self.assertEqual(response.status_code, 200)
+        startfile.assert_called_once_with(str(self.root.resolve()))
+
+
 class PlaylistOrganizationTests(unittest.TestCase):
+    def test_health_reports_sleep_prevention_state(self):
+        response = app_playlist.app.test_client().get("/api/health")
+        payload = response.get_json()
+        self.assertIn("sleep_prevention", payload)
+        self.assertIn("active", payload["sleep_prevention"])
+        self.assertIn("supported", payload["sleep_prevention"])
+
+    def test_config_persists_sleep_prevention_toggle(self):
+        with tempfile.TemporaryDirectory() as folder:
+            original_config = app_playlist.CONFIG_FILE
+            app_playlist.CONFIG_FILE = Path(folder) / "config.json"
+            try:
+                response = app_playlist.app.test_client().post(
+                    "/api/config",
+                    json={**app_playlist.DEFAULT_CONFIG, "prevent_sleep_during_downloads": False},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(response.get_json()["config"]["prevent_sleep_during_downloads"])
+                self.assertFalse(app_playlist.load_config()["prevent_sleep_during_downloads"])
+            finally:
+                app_playlist.CONFIG_FILE = original_config
+
     def test_channel_section_links_are_not_misclassified_as_songs(self):
         self.assertEqual(
             app_playlist.classify_entry_type("https://www.youtube.com/@LillyGoodmanOficial/videos"),
@@ -215,6 +269,41 @@ class PlaylistOrganizationTests(unittest.TestCase):
         self.assertEqual(summary["ep"], 1)
         self.assertEqual(summary["playlist"], 1)
         self.assertEqual(summary["video"], 1)
+
+    def test_music_channel_uses_channel_id_for_official_catalog(self):
+        topic_info = {
+            "title": "Uploads from La Hormiga - Topic",
+            "uploader": "Uploads from La Hormiga - Topic",
+            "entries": [{"title": "Tema Topic", "url": "abcdefghijk"}],
+        }
+        catalog = {
+            "status": "ok",
+            "artist": "La Hormiga",
+            "artist_browse_id": "UCkogz3EbUyVlcHVt7PQH_Mw",
+            "thumbnail": "cover",
+            "items": [{
+                "title": "Adolescente",
+                "artist": "La Hormiga",
+                "album": "Adolescente",
+                "url": "https://music.youtube.com/playlist?list=OLAK5uy_album",
+                "item_type": "collection",
+                "collection_kind": "official_album",
+                "category": "album",
+            }],
+        }
+        with (
+            patch.object(app_playlist, "extract_url_info", return_value=topic_info),
+            patch.object(app_playlist, "discover_ytmusic_artist_catalog", return_value=catalog) as discover,
+        ):
+            result = app_playlist.discover_music_artist_items(
+                "https://music.youtube.com/channel/UCkogz3EbUyVlcHVt7PQH_Mw"
+            )
+
+        discover.assert_called_once()
+        self.assertEqual(discover.call_args.kwargs["artist_browse_id"], "UCkogz3EbUyVlcHVt7PQH_Mw")
+        self.assertEqual(result["title"], "La Hormiga")
+        self.assertEqual(result["items"][0]["title"], "Adolescente")
+        self.assertEqual(result["items"][0]["category"], "album")
 
     def test_expanding_catalog_release_preserves_artist_year_and_release_type(self):
         release = {
