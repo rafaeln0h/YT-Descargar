@@ -17,6 +17,7 @@
         loading: false,
         lastScan: 0,
         missingIds: new Set(),
+        lyricLines: [],
     };
 
     const byId = (id) => document.getElementById(id);
@@ -465,7 +466,9 @@
         byId("videoStage").hidden = item.kind !== "video";
         media.src = item.stream_url;
         media.volume = Number(localStorage.getItem("ymd.playerVolume") || 0.8);
+        media.playbackRate = Number(localStorage.getItem("ymd.playerSpeed") || 1);
         media.load();
+        state.lyricLines = [];
         state.currentId = item.id;
         const queuePosition = state.queue.indexOf(item.id);
         if (queuePosition >= 0) state.queueIndex = queuePosition;
@@ -601,6 +604,19 @@
         const seek = byId("playerSeek");
         seek.max = String(duration || 100);
         seek.value = String(current);
+        if (state.lyricLines.length && !byId("playerLyricsPanel").hidden) {
+            let active = -1;
+            for (let index = 0; index < state.lyricLines.length; index += 1) {
+                if (state.lyricLines[index].start_ms <= current * 1000) active = index;
+                else break;
+            }
+            byId("lyricsContent").querySelectorAll(".timed-lyric-line").forEach((line, index) => {
+                const selected = index === active;
+                const changed = line.classList.contains("is-current") !== selected;
+                line.classList.toggle("is-current", selected);
+                if (selected && changed) line.scrollIntoView({ block: "nearest" });
+            });
+        }
         if ("mediaSession" in navigator && duration > 0) {
             try { navigator.mediaSession.setPositionState({ duration, playbackRate: media.playbackRate || 1, position: Math.min(current, duration) }); } catch (_error) { /* Optional. */ }
         }
@@ -640,7 +656,7 @@
     async function openLyrics() {
         const item = activeItem();
         if (!item?.lyrics_url) {
-            showToast("Esta canción no tiene letra incrustada.");
+            showToast("Esta canción no tiene letras disponibles.");
             return;
         }
         const panel = byId("playerLyricsPanel");
@@ -653,7 +669,19 @@
             const response = await fetch(item.lyrics_url, { cache: "no-store" });
             const payload = await response.json();
             if (!response.ok) throw new Error(payload.error || "No se pudo leer la letra");
-            content.textContent = payload.lyrics;
+            const lines = Array.isArray(payload.timed_lines) ? payload.timed_lines : [];
+            state.lyricLines = lines;
+            content.replaceChildren();
+            if (lines.length) {
+                for (const line of lines) {
+                    const node = button(line.text, "timed-lyric-line", () => {
+                        const media = activeMedia();
+                        if (media) media.currentTime = line.start_ms / 1000;
+                    });
+                    content.appendChild(node);
+                }
+                updateProgress(activeMedia());
+            } else content.textContent = payload.lyrics;
         } catch (error) {
             content.textContent = error.message;
         }
@@ -724,6 +752,15 @@
         byId("playerRepeat")?.addEventListener("click", cycleRepeat);
         byId("playerQueue")?.addEventListener("click", () => togglePanel(byId("playerQueuePanel")));
         byId("playerLyrics")?.addEventListener("click", openLyrics);
+        const speed = byId("playerSpeed");
+        if (speed) {
+            const saved = localStorage.getItem("ymd.playerSpeed") || "1";
+            speed.value = [...speed.options].some((option) => option.value === saved) ? saved : "1";
+            speed.addEventListener("change", () => {
+                [audio(), video()].filter(Boolean).forEach((media) => { media.playbackRate = Number(speed.value); });
+                localStorage.setItem("ymd.playerSpeed", speed.value);
+            });
+        }
         byId("playerMute")?.addEventListener("click", () => {
             const media = activeMedia();
             if (!media) return;

@@ -163,7 +163,12 @@ def read_media_metadata(path: Path) -> dict[str, Any]:
         stat = path.stat()
     except OSError:
         return {}
-    signature = (stat.st_mtime_ns, stat.st_size)
+    sidecar = path.with_suffix(".lrc")
+    try:
+        sidecar_signature = sidecar.stat().st_mtime_ns
+    except OSError:
+        sidecar_signature = 0
+    signature = (stat.st_mtime_ns, stat.st_size, sidecar_signature)
     cache_key = str(path)
     with _CACHE_LOCK:
         cached = _METADATA_CACHE.get(cache_key)
@@ -195,6 +200,9 @@ def read_media_metadata(path: Path) -> dict[str, Any]:
     except Exception as exc:
         LOGGER.debug("Could not read tags from %s: %s", path, exc)
     result.update(_embedded_flags(path))
+    if sidecar_signature and sidecar.resolve().parent == path.resolve().parent:
+        result["has_lyrics"] = True
+        result["has_synced_lyrics"] = True
     result = {key: value for key, value in result.items() if value not in ("", None)}
     with _CACHE_LOCK:
         _METADATA_CACHE[cache_key] = (signature, dict(result))

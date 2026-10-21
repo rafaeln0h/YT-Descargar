@@ -8,6 +8,7 @@
     <link rel="icon" href="{{ url_for('static', filename='icons/ymd.svg') }}" type="image/svg+xml">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public-discovery.css') }}">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root {
@@ -1129,9 +1130,33 @@
                     </div>
                 </div>
 
+                <section class="music-discovery" aria-label="Buscar en YouTube Music">
+                    <label class="form-label" for="musicDiscoveryQuery">Buscar contenido público</label>
+                    <div class="music-discovery-controls">
+                        <input id="musicDiscoveryQuery" type="search" maxlength="160" list="musicDiscoverySuggestions" placeholder="Canción, álbum, artista o playlist">
+                        <datalist id="musicDiscoverySuggestions"></datalist>
+                        <select id="musicDiscoveryCategory" aria-label="Tipo de resultado">
+                            <option value="songs">Canciones</option>
+                            <option value="albums">Álbumes</option>
+                            <option value="artists">Artistas</option>
+                            <option value="playlists">Playlists</option>
+                            <option value="videos">Videos</option>
+                        </select>
+                        <button class="btn btn-secondary" id="musicDiscoverySearch" type="button">Buscar</button>
+                    </div>
+                    <div class="music-discovery-links">
+                        <button type="button" data-music-explore="trending">Tendencias</button>
+                        <button type="button" data-music-explore="new_releases">Novedades</button>
+                    </div>
+                    <p id="musicDiscoveryStatus" role="status"></p>
+                    <div id="musicDiscoveryResults" class="music-discovery-results"></div>
+                </section>
+
                 <div id="urlInfo" class="hidden" style="margin-top: 15px;">
                     <div id="urlBadge" class="badge"></div>
                     <div id="typeInfo" class="info-box"></div>
+                    <button id="officialDetailsButton" class="btn btn-secondary" type="button">Consultar datos públicos oficiales</button>
+                    <p id="officialDetailsStatus" role="status"></p>
                     <div id="catalogSummary" class="catalog-summary hidden" aria-label="Resumen del contenido detectado"></div>
                     <div id="detectedPreview" class="hidden"></div>
 
@@ -1425,6 +1450,13 @@
         <div class="player-tools">
             <button class="player-icon-button" id="playerLyrics" type="button" aria-label="Ver letras" title="Letras" disabled>Letra</button>
             <button class="player-icon-button" id="playerQueue" type="button" aria-label="Ver cola" title="Cola">Cola</button>
+            <select id="playerSpeed" aria-label="Velocidad de reproducción" title="Velocidad">
+                <option value="0.75">0.75×</option>
+                <option value="1">1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+            </select>
             <button class="player-icon-button" id="playerMute" type="button" aria-label="Silenciar" title="Volumen">🔊</button>
             <input id="playerVolume" type="range" min="0" max="1" value="0.8" step="0.01" aria-label="Volumen">
             <button class="player-icon-button" id="libraryToggle" type="button" aria-label="Abrir biblioteca" title="Biblioteca">Biblioteca</button>
@@ -1446,7 +1478,7 @@
             <div><span class="ymd-brand-kicker">Ahora suena</span><h2 id="lyricsTitle">Letra</h2></div>
             <button class="player-icon-button" type="button" data-close-player-panel>×</button>
         </div>
-        <pre id="lyricsContent">Selecciona una canción con letras.</pre>
+        <div id="lyricsContent">Selecciona una canción con letras.</div>
     </aside>
 
     <section class="video-stage" id="videoStage" hidden aria-label="Reproductor de video">
@@ -3573,6 +3605,7 @@
         });
     </script>
     <script src="{{ url_for('static', filename='js/mini-player.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/public-discovery.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app-shell.js') }}"></script>
 </body>
 </html>

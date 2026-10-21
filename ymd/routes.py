@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from .library import (
     scan_library,
 )
 from .runtime import runtime_diagnostics
+from .synced_lyrics import read_lrc
 from .updates import DEFAULT_REPOSITORY, check_latest_release
 from .version import version_payload
 
@@ -127,9 +129,10 @@ def create_services_blueprint(
         except FileNotFoundError as exc:
             return jsonify({"error": str(exc)}), 404
         lyrics = read_embedded_lyrics(path)
-        if not lyrics:
+        timed_lines = read_lrc(path)
+        if not lyrics and not timed_lines:
             return jsonify({"error": "Este archivo no tiene letras incrustadas"}), 404
-        return jsonify({"media_id": media_id, "lyrics": lyrics})
+        return jsonify({"media_id": media_id, "lyrics": lyrics or "\n".join(line["text"] for line in timed_lines), "timed_lines": timed_lines})
 
     @blueprint.get("/api/system/health")
     def system_health():
@@ -172,6 +175,10 @@ def create_services_blueprint(
                     "metadata_repair": True,
                     "replaygain_analysis": True,
                     "lyrics": True,
+                    "timed_lyrics": True,
+                    "public_music_discovery": True,
+                    "youtube_data_api": bool(os.environ.get("YOUTUBE_DATA_API_KEY")),
+                    "playback_speed": True,
                     "subtitles": True,
                 },
                 "audio_formats": ["mp3", "m4a", "flac", "ogg", "opus", "wav"],
@@ -185,7 +192,7 @@ def create_services_blueprint(
                     "discogs",
                     "manual",
                 ],
-                "lyrics_sources": ["youtube_captions", "lrclib"],
+                "lyrics_sources": ["ytmusicapi", "youtube_captions", "lrclib"],
                 "current_platforms": ["windows", "linux", "macos"],
                 "planned_platforms": ["android", "ios"],
             }

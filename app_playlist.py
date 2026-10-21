@@ -61,10 +61,13 @@ from ymd.metadata import (
 )
 from ymd.overrides import apply_metadata_overrides, load_overrides, upsert_override
 from ymd.power import POWER_INHIBITOR
+from ymd.public_discovery import discover_music, explore_music, music_suggestions, public_music_playlist
 from ymd.repair import repair_library as repair_media_library
 from ymd.routes import create_services_blueprint
 from ymd.runtime import normalize_player_client, youtube_extractor_args, yt_dlp_runtime_options
+from ymd.synced_lyrics import lookup_music_lyrics, write_lrc
 from ymd.version import VERSION
+from ymd.youtube_data import public_details, public_playlist_items
 from ymd.ytmusic import discover_ytmusic_artist_catalog
 
 # Asegurar que FFmpeg este disponible
@@ -169,6 +172,7 @@ DEFAULT_CONFIG = {
     'ui_item_search': '',
     'ui_display_filter': 'all',
     'library_scan_limit': 300,
+    'discovery_item_limit': 2000,
     'check_for_updates': True,
     'github_repository': 'rafaeln0h/YT-Descargar',
     'update_check_interval_hours': 12,
@@ -873,7 +877,9 @@ def classify_entry_type(url):
 
 def parse_entries(entries, default_artist='Unknown', limit=100, source='default'):
     parsed = []
-    for idx, entry in enumerate(entries[:limit], 1):
+    for idx, entry in enumerate(entries, 1):
+        if idx > limit:
+            break
         if not entry:
             continue
         normalized = normalize_video_url(entry)
@@ -1270,7 +1276,7 @@ def extract_url_info(url, url_type=None, timeout=30):
             'skip_download': True,
             'socket_timeout': timeout,
             'ignoreerrors': True,
-            'playlistend': 200,
+            'playlistend': max(1, min(int(config.get('discovery_item_limit', 2000)), 5000)),
             'logger': QuietYTDLPLogger(),
             'retries': int(config.get('retry_count', 10)),
             'fragment_retries': int(config.get('fragment_retries', 10)),
@@ -1617,6 +1623,40 @@ def reset_config():
     return jsonify({'status': 'ok', 'config': config})
 
 
+@app.get('/api/discovery/music')
+def discover_music_api():
+    try:
+        result = discover_music(
+            request.args.get('q', ''),
+            category=request.args.get('category', 'songs'),
+            limit=20,
+        )
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
+
+
+@app.get('/api/discovery/suggestions')
+def music_suggestions_api():
+    return jsonify({'items': music_suggestions(request.args.get('q', ''))})
+
+
+@app.get('/api/discovery/explore')
+def explore_music_api():
+    try:
+        return jsonify(explore_music(request.args.get('section', ''), video_id=request.args.get('video_id', '')))
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
+
+
+@app.get('/api/youtube/public')
+def youtube_public_api():
+    try:
+        return jsonify(public_details(request.args.get('type', ''), request.args.get('id', '')))
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
+
+
 @app.route('/api/metadata/overrides', methods=['GET', 'POST'])
 def metadata_overrides_api():
     config = load_config()
@@ -1723,6 +1763,41 @@ def detect_url():
                 })
 
         if info is None:
+            if url_type == 'playlist':
+                playlist_id = (parse_qs(urlparse(url).query).get('list') or [''])[0]
+                if urlparse(url).netloc.lower() == 'music.youtube.com':
+                    try:
+                        music_fallback = public_music_playlist(
+                            playlist_id,
+                            limit=max(1, min(int(load_config().get('discovery_item_limit', 2000)), 5000)),
+                        )
+                    except ValueError:
+                        music_fallback = {'status': 'error'}
+                    if music_fallback['status'] == 'ok' and music_fallback['items']:
+                        info = {
+                            'title': music_fallback['title'],
+                            'uploader': '',
+                            'entries': music_fallback['items'],
+                            'source': 'ytmusicapi',
+                        }
+            if info is None and url_type == 'playlist':
+                playlist_id = (parse_qs(urlparse(url).query).get('list') or [''])[0]
+                try:
+                    fallback = public_playlist_items(
+                        playlist_id,
+                        limit=max(1, min(int(load_config().get('discovery_item_limit', 2000)), 5000)),
+                    )
+                except ValueError:
+                    fallback = {'status': 'error'}
+                if fallback['status'] == 'ok' and fallback['items']:
+                    info = {
+                        'title': 'Playlist pública',
+                        'uploader': '',
+                        'entries': fallback['items'],
+                        'description': 'Elementos obtenidos mediante YouTube Data API v3',
+                        'source': 'youtube_data_api_v3',
+                    }
+        if info is None:
             return jsonify({
                 'error': 'No se pudo obtener informacion. Verifica la URL.',
                 'url_type': url_type
@@ -1733,7 +1808,7 @@ def detect_url():
             videos = parse_entries(
                 info.get('entries', []),
                 default_artist=info.get('uploader', 'Unknown'),
-                limit=200,
+                limit=max(1, min(int(load_config().get('discovery_item_limit', 2000)), 5000)),
                 source='playlist'
             )
 
@@ -1796,7 +1871,7 @@ def detect_url():
             videos = parse_entries(
                 info.get('entries', []),
                 default_artist=info.get('uploader', 'Unknown'),
-                limit=200,
+                limit=max(1, min(int(load_config().get('discovery_item_limit', 2000)), 5000)),
                 source='channel'
             )
 
@@ -2598,16 +2673,25 @@ def download_worker(queue_id, url, metadata, config, is_playlist=False, current=
                     apply_metadata(str(audio_file), metadata)
 
             if config.get('embed_lyrics', True):
-                # 1) intenta captions directos de YouTube sin romper la descarga principal
-                lyrics_text, lang = fetch_lyrics_from_youtube(url, download_info)
+                music_lyrics = lookup_music_lyrics(str(metadata.get('youtube_id') or ''))
+                if music_lyrics['status'] == 'ok' and music_lyrics['lines']:
+                    try:
+                        write_lrc(audio_file, music_lyrics['lines'])
+                    except OSError as exc:
+                        LOGGER.warning("No se pudo guardar LRC en %s: %s", audio_file.name, exc)
+                # La letra musical verificada tiene prioridad; captions son respaldo.
+                lyrics_text = music_lyrics['text'] if music_lyrics['status'] == 'ok' else ''
+                lang = 'und'
+                if not lyrics_text:
+                    lyrics_text, lang = fetch_lyrics_from_youtube(url, download_info)
                 if lyrics_text:
                     try:
-                        tag_lang = 'spa' if str(lang).lower().startswith('es') else 'eng'
+                        tag_lang = 'spa' if str(lang).lower().startswith('es') else 'eng' if lang != 'und' else 'und'
                         if apply_lyrics_tag(
                             str(audio_file),
                             lyrics_text,
                             lang=tag_lang,
-                            source='youtube_captions',
+                            source='youtube_music' if music_lyrics['status'] == 'ok' else 'youtube_captions',
                             source_id=str(metadata.get('youtube_id') or ''),
                         ):
                             LOGGER.info("Letra incrustada en %s (%s)", audio_file.name, tag_lang)

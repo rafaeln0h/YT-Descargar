@@ -110,7 +110,10 @@ docs/                    Diseño, fuentes, roadmap y operación
 | `GET /api/library?limit=300&q=texto` | Lista medios bajo la raíz configurada |
 | `GET /api/library/media/<id>` | Reproduce con soporte HTTP Range |
 | `GET /api/library/artwork/<id>` | Extrae el cover incrustado bajo demanda |
-| `GET /api/library/lyrics/<id>` | Devuelve letras incrustadas bajo demanda |
+| `GET /api/library/lyrics/<id>` | Devuelve letras y tiempos disponibles bajo demanda |
+| `GET /api/discovery/music?q=texto&category=songs` | Busca música pública por tipo |
+| `GET /api/discovery/explore?section=trending` | Muestra tendencias, lanzamientos o radio pública |
+| `GET /api/youtube/public?type=video&id=ID` | Consulta datos públicos oficiales con clave opcional |
 | `POST /api/library/rescan` | Reconstruye el catálogo y elimina referencias obsoletas |
 | `GET /api/system/health` | Salud, versión y rutas activas |
 | `GET /api/system/capabilities` | Capacidades para clientes futuros |

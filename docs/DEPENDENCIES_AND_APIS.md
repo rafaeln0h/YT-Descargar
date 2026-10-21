@@ -8,15 +8,15 @@ sale del equipo. La aplicación funciona en `127.0.0.1` y no requiere una cuenta
 | Componente | Versión declarada | Uso | Dirección oficial |
 |---|---|---|---|
 | Python | 3.11 o posterior | Backend y tareas | https://www.python.org/ |
-| Flask | `>=3.1,<4` | Servidor web local | https://flask.palletsprojects.com/ |
-| Flask-Cors | `>=5,<7` | CORS limitado a loopback | https://flask-cors.readthedocs.io/ |
-| yt-dlp | `[default,curl-cffi,deno]>=2026.7.4` | Detección, EJS, runtime JS e impersonación compatible | https://github.com/yt-dlp/yt-dlp |
+| Flask | `>=3.1.3,<4` | Servidor web local | https://flask.palletsprojects.com/ |
+| Flask-Cors | `>=6.0.5,<7` | CORS limitado a loopback | https://flask-cors.readthedocs.io/ |
+| yt-dlp | `[default,curl-cffi,deno]>=2026.8.19` | Detección, EJS, runtime JS e impersonación compatible | https://github.com/yt-dlp/yt-dlp |
 | FFmpeg/ffprobe | disponible en `PATH` o `ffmpeg_portable/` | Conversión y análisis multimedia | https://ffmpeg.org/ |
-| Mutagen | `>=1.47,<2` | Lectura y escritura de tags | https://mutagen.readthedocs.io/ |
+| Mutagen | `>=1.48.1,<2` | Lectura y escritura de tags | https://mutagen.readthedocs.io/ |
 | musicbrainzngs | `>=0.7.1,<1` | Cliente MusicBrainz | https://python-musicbrainzngs.readthedocs.io/ |
-| ytmusicapi | `>=1.12.2,<2` | Consulta opcional de álbumes y créditos públicos de YouTube Music | https://ytmusicapi.readthedocs.io/ |
-| Pillow | `>=11,<13` | Validación y recorte cuadrado de covers | https://pillow.readthedocs.io/ |
-| Requests | `>=2.32,<3` | HTTP con timeouts y límites | https://requests.readthedocs.io/ |
+| ytmusicapi | `>=1.12.3,<2` | Consulta opcional de álbumes y créditos públicos de YouTube Music | https://ytmusicapi.readthedocs.io/ |
+| Pillow | `>=12.3.0,<13` | Validación y recorte cuadrado de covers | https://pillow.readthedocs.io/ |
+| Requests | `>=2.34.2,<3` | HTTP con timeouts y límites | https://requests.readthedocs.io/ |
 
 Instalación:
 
@@ -43,6 +43,7 @@ autenticación automáticamente. `fpcalc` no se incluye en `ffmpeg_portable/`.
 |---|---|---|---|
 | YouTube / YouTube Music | URL introducida por el usuario, procesada por yt-dlp | URL, cookies sólo si el usuario las configura | Sin clave de API; sujeto a disponibilidad del sitio y derechos del contenido |
 | ytmusicapi | Endpoints internos usados por el cliente web de YouTube Music | IDs de canción/álbum y consultas textuales; cookies únicamente si el usuario las autoriza | API no oficial; las lecturas públicas no requieren cuenta y las operaciones de cuenta permanecen desactivadas |
+| YouTube Data API v3 | `videos.list`, `channels.list`, `playlistItems.list` | IDs públicos de video, canal o playlist y clave opcional | Sólo lectura; requiere `YOUTUBE_DATA_API_KEY` en el entorno del servidor y no solicita acceso a Gmail |
 | MusicBrainz | `https://musicbrainz.org/ws/2/` | título, artista y, si existe, álbum | Sin clave; User-Agent identificable, caché y límite de solicitudes |
 | AcoustID | `https://api.acoustid.org/v2/lookup` | fingerprint Chromaprint, duración y clave de aplicación; nunca el audio ni su ruta local | Requiere `ACOUSTID_API_KEY`; sólo búsqueda, máximo 3 solicitudes/segundo y sin envío de fingerprints |
 | Cover Art Archive | `https://coverartarchive.org/release/{mbid}/front-1200` | MusicBrainz release ID | Sin clave; sólo se usa para una coincidencia de lanzamiento confiable |
@@ -65,6 +66,16 @@ se instancia sin credenciales. Si una función futura requiere cuenta, debe pedi
 consentimiento separado, guardar OAuth/cookies fuera del repositorio y mostrar qué
 datos se enviarán. Una respuesta incompleta o un cambio de la API no oficial activa el
 fallback a yt-dlp y MusicBrainz.
+
+El buscador, tendencias, lanzamientos y radio usan el catálogo público. Al descargar
+audio, la aplicación intenta obtener letras y tiempos disponibles; guarda los tiempos
+en un `.lrc` junto al archivo sin reemplazar un `.lrc` existente. El reproductor local
+puede resaltarlas y ajustar la velocidad. Para listas grandes, el detector acepta hasta
+`discovery_item_limit` entradas (2000 por defecto, máximo 5000).
+
+La clave `YOUTUBE_DATA_API_KEY` es opcional y sólo habilita metadatos públicos y un
+respaldo de lectura de playlists cuando falla la extracción habitual. No se guarda en
+la configuración, no se muestra en la interfaz y no concede acceso a la cuenta.
 
 ### MusicBrainz
 

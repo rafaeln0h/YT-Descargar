@@ -71,6 +71,11 @@ class RouteTests(unittest.TestCase):
         lyrics = self.client.get(f"/api/library/lyrics/{media_id}")
         self.assertEqual(lyrics.status_code, 200)
         self.assertEqual(lyrics.get_json()["lyrics"], "Primera línea")
+        self.assertEqual(lyrics.get_json()["timed_lines"], [])
+
+        self.tagged.with_suffix(".lrc").write_text("[00:01.23]Primera línea\n", encoding="utf-8")
+        timed = self.client.get(f"/api/library/lyrics/{media_id}")
+        self.assertEqual(timed.get_json()["timed_lines"], [{"start_ms": 1230, "text": "Primera línea"}])
 
         self.tagged.unlink()
         rescan = self.client.post("/api/library/rescan")
@@ -89,7 +94,7 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(payload["version"], "0.013")
         self.assertTrue(payload["features"]["extended_metadata"])
         self.assertIn("musicbrainz", payload["metadata_sources"])
-        self.assertEqual(payload["lyrics_sources"], ["youtube_captions", "lrclib"])
+        self.assertEqual(payload["lyrics_sources"], ["ytmusicapi", "youtube_captions", "lrclib"])
         self.assertFalse(payload["features"]["metadata_sidecar"])
         self.assertIn("yt_dlp", payload["runtime"])
         self.assertIn("javascript", payload["runtime"])

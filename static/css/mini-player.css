@@ -270,7 +270,7 @@ body { padding-bottom: 116px !important; }
     .player-cover-wrap { width: 46px; height: 46px; }
     .player-center { grid-column: 1 / -1; grid-row: 2; }
     .player-tools { grid-column: 2; grid-row: 1; }
-    .player-tools > :not(#playerLyrics):not(#playerQueue):not(#miniPlayerClose) { display: none; }
+    .player-tools > :not(#playerLyrics):not(#playerQueue):not(#playerSpeed):not(#miniPlayerClose) { display: none; }
     .player-transport { position: absolute; right: 106px; top: 12px; }
     .player-transport #playerShuffle, .player-transport #playerRepeat { display: none; }
     .player-progress-row { padding-top: 5px; }

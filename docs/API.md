@@ -53,6 +53,31 @@ diagnóstico. Devuelve `update_available`, `current_version` y `latest_release`.
 
 Devuelve entre 1 y 1000 líneas recientes. Los logs no deben contener secretos.
 
+## Descubrimiento público
+
+### `GET /api/discovery/music?q=texto&category=songs`
+
+Busca en YouTube Music sin iniciar sesión. `category` acepta `songs`, `videos`,
+`albums`, `artists` y `playlists`. Devuelve hasta 20 resultados normalizados con
+un enlace que puede pegarse en el detector. Las búsquedas tienen un límite de
+160 caracteres. `status` puede ser `ok`, `unavailable` o `error`.
+
+### `GET /api/discovery/suggestions?q=texto`
+
+Devuelve hasta diez sugerencias públicas de búsqueda.
+
+### `GET /api/discovery/explore?section=trending`
+
+Consulta `trending` o `new_releases`; `radio` requiere también un `video_id` de
+11 caracteres. Devuelve hasta 20 elementos.
+
+### `GET /api/youtube/public?type=video&id=ID`
+
+Consulta datos públicos de un `video` o `channel` mediante YouTube Data API v3.
+Es opcional: se activa al establecer `YOUTUBE_DATA_API_KEY` en el entorno del
+servidor. La clave nunca aparece en la respuesta. Sin ella devuelve
+`{"status":"disabled","item":null}`. La aplicación no pide acceso a Gmail.
+
 ## Mantenimiento de covers
 
 ### `GET /api/maintenance/repair-covers`
@@ -108,8 +133,10 @@ de un día.
 
 ### `GET /api/library/lyrics/<media_id>`
 
-Devuelve `{"media_id": "...", "lyrics": "..."}` sólo si el contenedor tiene letras
-incrustadas. La letra no se incluye en el catálogo para evitar respuestas pesadas.
+Devuelve `{"media_id": "...", "lyrics": "...", "timed_lines": [...]}` cuando
+hay letras incrustadas o un archivo `.lrc` junto al medio. Cada línea
+sincronizada tiene `start_ms` y `text`; si no hay tiempos, `timed_lines` es una
+lista vacía. La letra no se incluye en el catálogo para evitar respuestas pesadas.
 
 ### `POST /api/library/rescan`
 
