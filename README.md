@@ -1,193 +1,92 @@
 # YT-Descargar
 
-[![Versión](https://img.shields.io/badge/versión-0.013-6c5ce7)](CHANGELOG.md)
+[![Releases de GitHub](https://img.shields.io/github/v/release/rafaeln0h/YT-Descargar)](https://github.com/rafaeln0h/YT-Descargar/releases/latest)
 [![Pruebas](https://github.com/rafaeln0h/YT-Descargar/actions/workflows/tests.yml/badge.svg)](https://github.com/rafaeln0h/YT-Descargar/actions/workflows/tests.yml)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-2d3436)](LICENSE)
 
-Aplicación local, gratuita y de código abierto para detectar, descargar,
-etiquetar, organizar y reproducir contenido autorizado de YouTube y YouTube
-Music mediante `yt-dlp` y FFmpeg.
+YT-Descargar es una aplicación gratuita y de código abierto que abre en tu
+navegador. Permite descargar, organizar y reproducir en tu computadora audio y
+video autorizado de YouTube y YouTube Music.
 
-> Descarga únicamente contenido propio, de dominio público, con licencia
-> compatible o para el que tengas permiso expreso. Lee [Uso legal](docs/LEGAL.md).
+> Usa contenido propio, de dominio público, con una licencia que permita la
+> descarga o para el que tengas permiso. Consulta [Uso legal](docs/LEGAL.md).
 
-| Descarga y detección | Biblioteca navegable |
-|---|---|
-| ![Pantalla de descarga](docs/assets/screenshots/inicio-v0.012.png) | ![Biblioteca musical](docs/assets/screenshots/biblioteca-v0.012.png) |
-| Metadatos y fuentes | Mantenimiento y diagnóstico |
-| ![Etiquetas avanzadas](docs/assets/screenshots/metadatos-v0.012.png) | ![Herramientas de mantenimiento](docs/assets/screenshots/mantenimiento-v0.012.png) |
+## Descargar y abrir en Windows
 
-## Funciones de v0.013
+Puedes seguir estos pasos sin conocer programación ni instalar Git.
 
-- Videos, canciones, playlists, álbumes y canales.
-- Audio MP3, M4A, FLAC, OGG/OPUS y WAV; video MP4 y MKV.
-- Cola, reintentos, pausa/cancelación, archivo anti-duplicados e historial.
-- Cola por lotes persistente: continúa al cambiar de página y se recupera tras reiniciar.
-- Tags musicales, técnicos y de procedencia en formatos compatibles.
-- Enriquecimiento opcional y conservador con YouTube Music, MusicBrainz,
-  AcoustID/Chromaprint y Discogs; overrides manuales cuando una fuente no responde.
-- Metadatos incrustados directamente; no crea archivos `.info.json`.
-- Covers cuadrados de álbum con procedencia registrada, letras desde captions/LRCLIB,
-  plantillas de carpetas y nombres.
-- Sencillos agrupables en `Artista/Singles`, opcionalmente por año o mediante una
-  plantilla personalizada, sin mezclar álbumes ni EP.
-- Biblioteca visual por artistas, álbumes, playlists, canciones y videos, con covers,
-  letras, cola contextual y streaming HTTP Range.
-- Reproductor con anterior/siguiente, progreso, volumen, silencio, aleatorio,
-  repetición, cola y controles Media Session.
-- Reparación simulable de tags y covers existentes, journal reversible y análisis
-  técnico/ReplayGain cuando las herramientas están disponibles.
-- Interfaz unificada inspirada en YouTube Music: pestañas, transiciones accesibles,
-  biblioteca lateral, PWA y notificaciones opcionales.
-- Logs rotativos y endpoints de salud/capacidades.
+1. Elige qué versión descargar.
+   - **Para seguir esta guía**, abre la pestaña **Code** del repositorio y
+     selecciona la rama donde estás leyendo este README. Pulsa el botón verde
+     **Code** y elige **Download ZIP**.
+   - **Para usar la versión estable**, abre [Releases](https://github.com/rafaeln0h/YT-Descargar/releases/latest).
+     En **Assets**, descarga el archivo **YT-Descargar-v…zip**.
+2. Si aún no tienes Python, instala [Python para Windows](https://www.python.org/downloads/windows/),
+   versión **3.11 o posterior**. Si el instalador muestra **Add python.exe to PATH**,
+   marca esa casilla y elige **Install Now**.
+3. Ve a **Descargas** en el Explorador de archivos. Haz clic derecho en el ZIP,
+   pulsa **Extraer todo** y elige una carpeta donde quieras conservar la aplicación.
+4. Abre la carpeta extraída hasta ver **start.bat**. Haz doble clic en ese archivo.
+   El primer arranque usa Internet para preparar la aplicación. Mantén abierta la
+   ventana negra mientras uses YT-Descargar.
+5. El navegador debería abrirse solo. Si no lo hace, copia en su barra de
+   direcciones la dirección que aparece junto a **URL local** en la ventana
+   negra. Normalmente es `http://127.0.0.1:5000`. Si la pestaña abrió antes de
+   que la aplicación estuviera lista, espera unos segundos y recárgala.
 
-## Inicio rápido en Windows
+La versión de **Releases** puede mostrar una interfaz anterior a estas capturas.
+La [guía ilustrada](docs/GUIA_DE_USO.md#instalar-en-windows) explica cómo verificar el ZIP,
+encontrar la carpeta que guarda los archivos y resolver problemas de arranque.
 
-1. Descarga `YT-Descargar-v0.013.zip` desde la
-   [release más reciente](https://github.com/rafaeln0h/YT-Descargar/releases/latest).
-2. Verifica el archivo con el SHA-256 publicado en `SHA256SUMS.txt`.
-3. Instala [Python 3.11 o posterior](https://www.python.org/downloads/windows/).
-4. Extrae el ZIP y ejecuta `start.bat`.
-5. Abre `http://127.0.0.1:5000` si el navegador no se abre solo.
-6. Pega una URL, pulsa **Detectar**, revisa formato y tags, y descarga.
-7. Abre **Biblioteca** para reproducir los archivos locales.
+## Primera descarga
 
-Instalación manual:
+1. Copia el enlace del video, canción o lista que puedes descargar.
+2. En **Descargar**, pega el enlace y pulsa **Detectar**.
+3. Elige **MP3** si quieres audio o **MP4** si quieres video. Si aparece una lista,
+   marca los elementos que quieres guardar.
+4. Pulsa **Descargar ahora**. En **Actividad** puedes seguir el progreso y abrir
+   la carpeta desde el historial.
+5. En **Biblioteca**, pulsa una canción o un video para reproducirlo. Si acabas de
+   copiar o descargar archivos y aún no aparecen, pulsa **Reescanear carpeta**.
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app_playlist.py
-```
+![Pantalla Descargar con el campo de enlace y los formatos disponibles](docs/assets/screenshots/descargas.png)
 
-Linux/macOS:
+## Guía de las pantallas
+
+| Pantalla | Qué puedes hacer |
+| --- | --- |
+| [Descargar](docs/GUIA_DE_USO.md#descargar) | Detectar videos, canciones, playlists, álbumes, artistas y canales. Elegir formato, seleccionar pistas y enviar varios enlaces a la cola. |
+| [Explorar](docs/GUIA_DE_USO.md#explorar) | Buscar en YouTube Music, ver tendencias y novedades o consultar canciones relacionadas. |
+| [Actividad](docs/GUIA_DE_USO.md#actividad) | Iniciar la cola, ver el progreso, reintentar fallos, validar archivos y abrir las carpetas de descargas terminadas. |
+| [Biblioteca y reproductor](docs/GUIA_DE_USO.md#biblioteca-y-reproductor) | Buscar y reproducir tus archivos locales por artista, álbum, playlist, canción o video. Ver letras cuando estén disponibles. |
+| [Ajustes](docs/GUIA_DE_USO.md#ajustes) | Cambiar la carpeta y los formatos, configurar etiquetas, comprobar el motor de descarga y reparar la biblioteca. |
+
+## Linux y macOS
+
+Instala **Python 3.11 o posterior** y asegúrate de que `ffmpeg` y `ffprobe` se
+puedan ejecutar desde la terminal. Descarga y extrae el ZIP, abre una terminal en
+la carpeta que contiene `app_playlist.py` y ejecuta:
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python app_playlist.py
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app_playlist.py
 ```
 
-FFmpeg debe estar en `PATH` o en `ffmpeg_portable/`. Chromaprint/`fpcalc` es
-opcional y sólo se necesita para AcoustID. Consulta [Dependencias y APIs](docs/DEPENDENCIES_AND_APIS.md)
-y [Solución de problemas](docs/TROUBLESHOOTING.md).
-
-La instalación incluye el grupo oficial `yt-dlp[default]`, `yt-dlp-ejs`, Deno y
-`curl-cffi`. En Configuración → Sistema puedes confirmar el runtime activo,
-FFmpeg y las versiones cargadas por la aplicación.
-
-## Estructura
-
-```text
-app_playlist.py          Orquestación y compatibilidad Flask
-ymd/
-  enrichment.py          Enriquecimiento MusicBrainz con caché y rate limit
-  ytmusic.py             Álbumes y créditos públicos de YouTube Music
-  acoustid.py            Fingerprint local y consulta AcoustID opcional
-  discogs.py             Créditos y géneros Discogs opcionales
-  audio_analysis.py      Propiedades técnicas y ReplayGain
-  covers.py              Selección, normalización e incrustación de covers
-  library.py             Biblioteca segura y resolución de medios
-  logging_config.py      Logs estructurados y rotativos
-  metadata.py            Modelo, tags y letras multiformato
-  overrides.py           Correcciones manuales persistentes
-  repair.py              Simulación, reparación y journal de biblioteca
-  routes.py              API de biblioteca y diagnóstico
-  updates.py             Comprobación discreta de GitHub Releases
-  version.py             Fuente única de versión
-static/                  Estilos y minirreproductor
-templates/               Interfaz Flask
-tests/                   Pruebas unitarias
-docs/                    Diseño, fuentes, roadmap y operación
-```
-
-## API local
-
-| Endpoint | Uso |
-|---|---|
-| `GET /api/library?limit=300&q=texto` | Lista medios bajo la raíz configurada |
-| `GET /api/library/media/<id>` | Reproduce con soporte HTTP Range |
-| `GET /api/library/artwork/<id>` | Extrae el cover incrustado bajo demanda |
-| `GET /api/library/lyrics/<id>` | Devuelve letras y tiempos disponibles bajo demanda |
-| `GET /api/discovery/music?q=texto&category=songs` | Busca música pública por tipo |
-| `GET /api/discovery/explore?section=trending` | Muestra tendencias, lanzamientos o radio pública |
-| `GET /api/youtube/public?type=video&id=ID` | Consulta datos públicos oficiales con clave opcional |
-| `POST /api/library/rescan` | Reconstruye el catálogo y elimina referencias obsoletas |
-| `GET /api/system/health` | Salud, versión y rutas activas |
-| `GET /api/system/capabilities` | Capacidades para clientes futuros |
-| `GET /api/system/update` | Compara la version local con la ultima GitHub Release |
-| `GET /api/system/logs?limit=200` | Últimas líneas del log |
-| `GET/POST /api/metadata/overrides` | Consulta o registra correcciones manuales |
-| `GET /api/maintenance/repair-covers` | Estado de reparación de covers |
-| `POST /api/maintenance/repair-covers` | Inicia la reparación en segundo plano |
-| `GET/POST /api/maintenance/repair-metadata` | Simula o aplica reparación de tags, organización, covers y letras |
-
-### Publicar una actualización
-
-El cliente no avisa por cada `git push`: solo recomienda actualizar cuando existe una
-GitHub Release estable más reciente. Antes de publicar, actualiza la versión tanto en
-`ymd/version.py` como en `pyproject.toml`, integra los cambios en `main` y crea el tag:
-
-```powershell
-$tag = "vX.XXX"
-git tag -a $tag -m "YT-Descargar $tag"
-git push origin main
-git push origin $tag
-```
-
-El workflow `publish-release` ejecuta las pruebas, valida que el tag coincida con la
-versión de la aplicación y publica la Release con un ZIP y su checksum SHA-256.
-En la siguiente comprobación, los clientes verán un aviso discreto con enlace a
-sus cambios; nunca se reemplaza código automáticamente.
-
-### Organización inteligente de playlists
-
-- Álbum oficial de YouTube Music: `Artista del álbum/Año - Álbum/01 - Nombre.ext`.
-- Playlist normal: `Playlists/Nombre de playlist/01 - Nombre.ext`.
-- Las playlists mixtas conservan artista, álbum y año reales cuando YouTube Music los
-  entrega; además guardan nombre, dueño, URL, posición y total de playlist como tags.
-- Al finalizar una playlist normal se crea un archivo `.m3u8` para conservar el orden.
-
-Los álbumes oficiales priorizan la imagen cuadrada de la playlist de YouTube Music.
-Si no está disponible, la aplicación intenta Cover Art Archive y Deezer con una
-coincidencia conservadora; una miniatura de video sólo se usa como último recurso y
-se recorta al centro. Desde **Configuración > Sistema** puedes reparar covers antiguos.
-
-Los identificadores de medios no aceptan rutas libres: se resuelven dentro de
-la biblioteca configurada. La aplicación escucha en localhost por defecto.
+Abre `http://127.0.0.1:5000` en el navegador. Mantén abierta la terminal mientras
+uses la aplicación. [Dependencias y diagnóstico](docs/DEPENDENCIES_AND_APIS.md)
 
 ## Desarrollo
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m unittest discover -s tests -v
-python -m compileall app_playlist.py ymd
-ruff check app_playlist.py ymd tests
+python -m pytest
+python -m compileall app_playlist.py setup_ffmpeg.py ymd
+ruff check app_playlist.py setup_ffmpeg.py ymd tests
 ```
 
-Antes de proponer cambios, lee [CONTRIBUTING.md](CONTRIBUTING.md),
-[GOVERNANCE.md](GOVERNANCE.md) y [SECURITY.md](SECURITY.md). Toda integración
-requiere revisión y aprobación del mantenedor `@rafaeln0h`.
-
-Errores, problemas de tags/covers, preguntas y propuestas tienen formularios
-dedicados. Consulta [Comunidad y solicitudes](docs/COMMUNITY.md) o participa en
-[GitHub Discussions](https://github.com/rafaeln0h/YT-Descargar/discussions).
-
-## Documentación
-
-- [Notas de v0.013](docs/releases/v0.013.md)
-- [Notas de v0.012](docs/releases/v0.012.md)
-- [Arquitectura](docs/ARCHITECTURE.md)
-- [Tags y letras](docs/TAGS.md)
-- [Biblioteca y reproductor](docs/LIBRARY_PLAYER.md)
-- [Enlaces de artista y discografía](docs/YOUTUBE_MUSIC_LINKS.md)
-- [API local](docs/API.md)
-- [Dependencias, APIs y privacidad](docs/DEPENDENCIES_AND_APIS.md)
-- [Comunidad y solicitudes](docs/COMMUNITY.md)
-- [Comparativa comercial](docs/COMMERCIAL_COMPARISON.md)
-- [Fuentes y atribuciones](docs/SOURCES.md)
-- [Roadmap v0.013–v0.016](docs/ROADMAP.md)
-- [Plan móvil y multiplataforma](docs/MOBILE_AND_CROSS_PLATFORM.md)
-- [Proceso de publicación](docs/RELEASE_PROCESS.md)
+- [Arquitectura](docs/ARCHITECTURE.md) y [API local](docs/API.md).
+- [Etiquetas y letras](docs/TAGS.md), [reproductor](docs/LIBRARY_PLAYER.md) y [enlaces de artista y discografía](docs/YOUTUBE_MUSIC_LINKS.md).
+- [Dependencias, APIs y privacidad](docs/DEPENDENCIES_AND_APIS.md), [fuentes y atribuciones](docs/SOURCES.md) y [solución de problemas](docs/TROUBLESHOOTING.md).
+- [Historial de cambios](CHANGELOG.md), [notas de publicación](https://github.com/rafaeln0h/YT-Descargar/releases), [proceso de publicación](docs/RELEASE_PROCESS.md) y [planes del proyecto](docs/ROADMAP.md).
+- [Contribuir](CONTRIBUTING.md), [comunidad y solicitudes](docs/COMMUNITY.md), [gobernanza](GOVERNANCE.md) y [seguridad](SECURITY.md).

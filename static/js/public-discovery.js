@@ -22,9 +22,9 @@
             link.append(title, detail);
             link.addEventListener("click", () => {
                 const url = document.getElementById("urlInput");
+                document.querySelector('[data-ymd-tab="download"]')?.click();
                 url.value = item.url;
                 url.dispatchEvent(new Event("input", { bubbles: true }));
-                url.scrollIntoView({ behavior: "smooth", block: "center" });
                 url.focus();
             });
             row.appendChild(link);
@@ -100,7 +100,8 @@
 
     document.getElementById("officialDetailsButton")?.addEventListener("click", async () => {
         const label = document.getElementById("officialDetailsStatus");
-        const raw = document.getElementById("urlInput")?.value || "";
+        const input = document.getElementById("urlInput");
+        const raw = input?.value || "";
         let identifier = "";
         let kind = "video";
         try {
@@ -115,9 +116,12 @@
             const params = new URLSearchParams({ type: kind, id: identifier });
             const response = await fetch(`/api/youtube/public?${params}`);
             const data = await response.json();
+            if (input?.value !== raw) return;
             label.textContent = data.status === "ok"
                 ? [data.item.title, data.item.published_at.slice(0, 10), data.item.views ? `${data.item.views} vistas` : ""].filter(Boolean).join(" · ")
                 : data.status === "disabled" ? "Configura YOUTUBE_DATA_API_KEY para usar esta consulta opcional." : "No se pudieron consultar datos oficiales.";
-        } catch (_error) { label.textContent = "No se pudieron consultar datos oficiales."; }
+        } catch (_error) {
+            if (input?.value === raw) label.textContent = "No se pudieron consultar datos oficiales.";
+        }
     });
 })();

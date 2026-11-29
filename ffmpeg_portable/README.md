@@ -1,10 +1,14 @@
 # FFmpeg portable
 
-Esta carpeta no distribuye binarios. Coloca `ffmpeg.exe` y `ffprobe.exe` bajo
-`ffmpeg_portable/bin/`, obtenidos de una fuente confiable, o instala FFmpeg en
-`PATH`.
+Si FFmpeg falta en Windows de 64 bits, el instalador descarga la compilación
+GPL de la rama 9.1 de BtbN, compara el SHA-256 del ZIP con
+`checksums.sha256` del mismo release y coloca `ffmpeg.exe` y `ffprobe.exe`
+en `ffmpeg_portable/bin/`.
 
-Los ejecutables están ignorados por Git para evitar archivos grandes,
-actualizaciones inseguras y licencias/atribuciones incompletas.
+El arranque reutiliza una pareja ya instalada. Para actualizarla manualmente,
+cierra YT-Descargar y sustituye ambos ejecutables por los de una misma
+compilación. También puedes instalar FFmpeg y ffprobe en `PATH`.
 
-Consulta las opciones oficiales en <https://ffmpeg.org/download.html>.
+Git excluye los ejecutables de esta carpeta. Puedes consultar
+[las descargas de FFmpeg](https://ffmpeg.org/download.html) y
+[los archivos publicados por BtbN](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/latest).

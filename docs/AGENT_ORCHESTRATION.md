@@ -13,9 +13,9 @@ romper la aplicación local actual mientras se extraen límites claros desde
 - Validar cada corte con:
 
 ```powershell
-python -m unittest discover -s tests -v
-python -m compileall app_playlist.py ymd
-ruff check app_playlist.py ymd tests
+python -m pytest
+python -m compileall app_playlist.py setup_ffmpeg.py ymd
+ruff check app_playlist.py setup_ffmpeg.py ymd tests
 ```
 
 ## Agentes
@@ -78,7 +78,7 @@ Rutas principales:
 - `templates/settings.html`
 - `static/js/app-shell.js`
 - `static/js/mini-player.js`
-- `static/css/ytm-theme.css`
+- `static/css/workspace.css` y estilos de cada sección `*-workspace.css`
 - `static/service-worker.js`
 
 Validación adicional recomendada:
@@ -115,4 +115,4 @@ Rutas principales:
 - `.github/workflows/release.yml`
 - `docs/RELEASE_PROCESS.md`
 
-Debe mantener alineados los gates de CI y release: unittest, compileall y ruff.
+Debe mantener las mismas comprobaciones en CI y en publicación con pytest, compileall y Ruff.

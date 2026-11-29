@@ -1,0 +1,18 @@
+<a class="workspace-skip" href="#main-content">Ir al contenido</a>
+<header class="workspace-header">
+    <div class="workspace-header-inner">
+        <a class="workspace-brand" href="{{ url_for('index') }}#download"{% if not workspace_settings %} data-workspace-link="download"{% endif %}>
+            <img src="{{ url_for('static', filename='icons/ymd.svg') }}" alt="" width="28" height="28">
+            YT-Descargar
+        </a>
+        <nav class="workspace-nav" aria-label="Navegación principal"{% if not workspace_settings %} data-ymd-tablist="main"{% endif %}>
+            {% for key, label in [('download', 'Descargar'), ('explore', 'Explorar'), ('activity', 'Actividad'), ('library', 'Biblioteca')] %}
+                <a href="{{ url_for('index') }}#{{ key }}"{% if not workspace_settings %} data-ymd-tab="{{ key }}"{% endif %}{% if key == 'download' and not workspace_settings %} aria-current="page"{% endif %}>
+                    {{ label }}{% if key == 'activity' %}<span class="activity-tab-badge" id="downloadTabBadge" hidden></span>{% endif %}
+                </a>
+            {% endfor %}
+            <a href="{{ url_for('settings') }}"{% if workspace_settings %} aria-current="page"{% endif %}>Ajustes</a>
+        </nav>
+        <button class="workspace-theme" data-workspace-theme type="button" aria-label="Cambiar tema">Tema</button>
+    </div>
+</header>

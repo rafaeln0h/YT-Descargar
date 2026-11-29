@@ -1,0 +1,363 @@
+.workspace-settings .settings-shell,
+.workspace-settings .settings-shell * {
+    box-sizing: border-box;
+}
+
+.workspace-settings .settings-shell {
+    min-width: 0;
+    padding-bottom: 36px;
+}
+
+.workspace-settings .settings-tabs {
+    display: flex;
+    gap: 4px 18px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--workspace-line);
+}
+
+.workspace-settings .settings-tabs button {
+    flex: none;
+    min-height: 46px;
+    padding: 0 4px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--workspace-muted);
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.workspace-settings .settings-tabs button:hover,
+.workspace-settings .settings-tabs button[aria-selected="true"] {
+    color: var(--workspace-text);
+}
+
+.workspace-settings .settings-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--workspace-accent);
+}
+
+.workspace-settings .settings-tabs button:focus-visible {
+    outline-offset: -3px;
+}
+
+.workspace-settings .settings-section {
+    display: grid;
+    gap: 14px;
+    padding: 20px 0;
+}
+
+.workspace-settings .settings-section[hidden] {
+    display: none;
+}
+
+.workspace-settings .settings-columns,
+.workspace-settings .grid-2,
+.workspace-settings .grid-3,
+.workspace-settings .settings-field-pair,
+.workspace-settings .settings-stack {
+    display: grid;
+    align-items: start;
+    gap: 14px 20px;
+}
+
+.workspace-settings .settings-columns,
+.workspace-settings .grid-2,
+.workspace-settings .settings-field-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.workspace-settings .grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.workspace-settings .settings-block {
+    min-width: 0;
+    padding: clamp(16px, 2.5vw, 24px);
+    border: 1px solid var(--workspace-line);
+    border-radius: 6px;
+    background: var(--workspace-surface);
+}
+
+.workspace-settings .settings-block h2,
+.workspace-settings .settings-block h3 {
+    margin: 0 0 12px;
+    color: var(--workspace-text);
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.25;
+}
+
+.workspace-settings .settings-block h3 {
+    font-size: 15px;
+}
+
+.workspace-settings .settings-block p {
+    margin: 0;
+}
+
+.workspace-settings .settings-block p + * {
+    margin-top: 12px;
+}
+
+.workspace-settings .settings-field-group,
+.workspace-settings .form-group {
+    display: grid;
+    min-width: 0;
+    gap: 5px;
+}
+
+.workspace-settings .settings-field-group {
+    gap: 13px;
+}
+
+.workspace-settings .settings-block > .form-group + .form-group {
+    margin-top: 13px;
+}
+
+.workspace-settings .settings-field-group + .settings-field-group {
+    padding-inline-start: 20px;
+    border-inline-start: 1px solid var(--workspace-line);
+}
+
+.workspace-settings .form-label,
+.workspace-settings .preview-title {
+    color: var(--workspace-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.workspace-settings .form-input,
+.workspace-settings .form-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--workspace-line-strong);
+    border-radius: 5px;
+    color: var(--workspace-text);
+    background: var(--workspace-surface);
+    font: inherit;
+}
+
+.workspace-settings .form-input::placeholder {
+    color: var(--workspace-muted);
+}
+
+.workspace-settings .form-input:disabled {
+    color: var(--workspace-muted);
+    border-color: var(--workspace-line);
+    background: var(--workspace-bg);
+}
+
+.workspace-settings .hint,
+.workspace-settings .section-copy {
+    color: var(--workspace-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.workspace-settings .section-copy a {
+    color: var(--workspace-text);
+    text-underline-offset: 2px;
+}
+
+.workspace-settings .inline-check {
+    display: flex;
+    align-items: start;
+    gap: 8px;
+    padding: 6px 0;
+    cursor: pointer;
+}
+
+.workspace-settings .inline-check input {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin: 3px 0 0;
+    accent-color: var(--workspace-accent);
+}
+
+.workspace-settings .settings-block > .form-group + .inline-check {
+    margin-top: 10px;
+}
+
+.workspace-settings .actions,
+.workspace-settings .quality-buttons,
+.workspace-settings .path-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.workspace-settings .path-quick-actions {
+    margin-top: 5px;
+}
+
+.workspace-settings .settings-shell .btn,
+.workspace-settings .quality-btn {
+    min-height: 40px;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--workspace-line-strong);
+    border-radius: 5px;
+    color: var(--workspace-text);
+    background: var(--workspace-surface);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.workspace-settings .settings-shell .btn:hover,
+.workspace-settings .quality-btn:hover {
+    background: var(--workspace-bg);
+}
+
+.workspace-settings .quality-btn.active {
+    border-color: var(--workspace-accent);
+    color: var(--workspace-accent-ink);
+}
+
+.workspace-settings .settings-shell .btn-primary {
+    border-color: var(--workspace-accent);
+    color: var(--workspace-accent-on);
+    background: var(--workspace-accent);
+}
+
+.workspace-settings .settings-shell .btn-primary:hover {
+    border-color: #ba0024;
+    background: #ba0024;
+}
+
+.workspace-settings .settings-detail > summary {
+    min-height: 24px;
+    color: var(--workspace-text);
+    font-size: 16px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.workspace-settings .settings-detail[open] > summary {
+    margin-bottom: 16px;
+}
+
+.workspace-settings .settings-detail > summary::marker {
+    color: var(--workspace-muted);
+}
+
+.workspace-settings .settings-template-fields {
+    row-gap: 13px;
+}
+
+.workspace-settings .settings-full-row {
+    grid-column: 1 / -1;
+}
+
+.workspace-settings .preview-box,
+.workspace-settings .settings-diagnostics {
+    padding: 12px;
+    border: 1px solid var(--workspace-line);
+    border-radius: 5px;
+    background: var(--workspace-bg);
+    overflow-wrap: anywhere;
+}
+
+.workspace-settings .preview-line,
+.workspace-settings .settings-diagnostics {
+    font: 400 13px/1.65 ui-monospace, Consolas, monospace;
+}
+
+.workspace-settings .settings-diagnostics {
+    white-space: pre-line;
+}
+
+.workspace-settings .settings-diagnostics + .actions,
+.workspace-settings .settings-detail .grid-3 + .form-group,
+.workspace-settings .settings-detail .form-group + .grid-2,
+.workspace-settings .settings-repair-options,
+.workspace-settings .settings-repair-options + .hint,
+.workspace-settings #coverRepairStatus {
+    margin-top: 12px;
+}
+
+.workspace-settings .settings-repair-options[open] > summary {
+    margin-bottom: 6px;
+}
+
+.workspace-settings .settings-save-bar {
+    position: sticky;
+    z-index: 10;
+    bottom: 0;
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--workspace-line);
+    background: var(--workspace-bg);
+}
+
+.workspace-settings .settings-save-bar .status {
+    min-width: 0;
+    color: var(--workspace-success);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.workspace-settings .settings-save-bar .status[data-status-tone="error"] {
+    color: var(--workspace-error);
+}
+
+.workspace-settings .settings-save-bar .btn {
+    flex-shrink: 0;
+}
+
+@media (max-width: 800px) {
+    .workspace-settings .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .workspace-settings .grid-3 .settings-field-group:last-child {
+        grid-column: 1 / -1;
+        padding: 14px 0 0;
+        border: 0;
+        border-top: 1px solid var(--workspace-line);
+    }
+}
+
+@media (max-width: 580px) {
+    .workspace-settings .settings-tabs {
+        gap: 4px 5px;
+        scrollbar-width: thin;
+    }
+
+    .workspace-settings .settings-tabs button {
+        padding-inline: 2px;
+        font-size: 13px;
+    }
+
+    .workspace-settings .settings-columns,
+    .workspace-settings .grid-2,
+    .workspace-settings .grid-3 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .workspace-settings .settings-section {
+        padding-top: 14px;
+    }
+
+    .workspace-settings .settings-field-group + .settings-field-group {
+        padding: 14px 0 0;
+        border: 0;
+        border-top: 1px solid var(--workspace-line);
+    }
+
+    .workspace-settings .form-input,
+    .workspace-settings .form-select {
+        font-size: 16px;
+    }
+}

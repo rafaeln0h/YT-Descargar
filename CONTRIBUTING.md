@@ -18,7 +18,7 @@ código. Que una propuesta sea pública no implica su integración automática:
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m unittest discover -s tests -v
+python -m pytest
 ruff check app_playlist.py ymd tests
 ```
 

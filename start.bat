@@ -29,15 +29,15 @@ echo.
 call :detect_python || goto :fatal
 call :check_python_version || goto :fatal
 call :ensure_venv || goto :fatal
-call :install_deps || goto :fatal
-call :verify_imports || goto :fatal
-call :ensure_ffmpeg || goto :fatal
 call :choose_free_port || goto :fatal
 if defined APP_ALREADY_RUNNING (
     echo [INFO] YT-Descargar ya esta abierto en http://%APP_HOST%:%APP_PORT%
     echo [INFO] No se iniciara una segunda instancia que comparta el historial.
     exit /b 0
 )
+call :install_deps || goto :fatal
+call :verify_imports || goto :fatal
+call :ensure_ffmpeg || goto :fatal
 
 echo.
 echo [OK] Todo listo.
@@ -45,7 +45,7 @@ echo [INFO] URL local: http://%APP_HOST%:%APP_PORT%
 echo [INFO] Para cerrar: Ctrl + C
 echo.
 
-call :write_runtime_report
+call :write_runtime_report || goto :fatal
 echo [RUN] Iniciando aplicacion...
 "%PY_EXE%" app_playlist.py --host %APP_HOST% --port %APP_PORT% %DEBUG_FLAG% 1>>"%APP_LOG%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
@@ -121,19 +121,17 @@ if not exist ".venv\Scripts\python.exe" (
         exit /b 1
     )
 )
-call ".venv\Scripts\activate.bat"
-set "PY_EXE=python"
-for /f "delims=" %%v in ('python --version 2^>^&1') do echo [OK] Entorno activo con %%v
+set "PY_EXE=.venv\Scripts\python.exe"
+"%PY_EXE%" --version
 exit /b 0
 
 :install_deps
 echo [CHECK] Instalando/actualizando dependencias...
-python -m pip install --disable-pip-version-check -q --upgrade pip setuptools wheel
-if exist "requirements.txt" (
-    python -m pip install --disable-pip-version-check -q --upgrade --upgrade-strategy only-if-needed -r requirements.txt
-) else (
-    python -m pip install --disable-pip-version-check -q --upgrade flask flask-cors "yt-dlp[default,curl-cffi,deno]" mutagen musicbrainzngs pillow requests
+if not exist "requirements.txt" (
+    echo [ERROR] Falta requirements.txt. Restaura el archivo original del proyecto.
+    exit /b 1
 )
+"%PY_EXE%" -m pip install --disable-pip-version-check -q --upgrade --upgrade-strategy only-if-needed -r requirements.txt
 if errorlevel 1 (
     echo [ERROR] Fallo al instalar dependencias.
     exit /b 1
@@ -142,12 +140,11 @@ exit /b 0
 
 :verify_imports
 echo [CHECK] Verificando modulos clave...
-python -c "import flask, flask_cors, yt_dlp, mutagen, requests, musicbrainzngs; import app_playlist; print('ok')" >nul 2>&1
+"%PY_EXE%" -c "import flask, flask_cors, yt_dlp, mutagen, requests, musicbrainzngs, ytmusicapi, yt_dlp_ejs; from PIL import Image" 1>>"%APP_LOG%" 2>&1
 if errorlevel 1 (
     echo [ERROR] No se pudieron importar todos los modulos.
     echo [TIP] Mira el detalle en el log: %APP_LOG%
-    python -c "import flask, flask_cors, yt_dlp, mutagen, requests, musicbrainzngs; import app_playlist" 1>>"%APP_LOG%" 2>&1
-    echo Ejecuta manualmente: python -m pip install -r requirements.txt
+    echo Ejecuta manualmente: "%PY_EXE%" -m pip install -r requirements.txt
     exit /b 1
 )
 echo [OK] Modulos cargados correctamente.
@@ -155,7 +152,7 @@ exit /b 0
 
 :ensure_ffmpeg
 echo [CHECK] Verificando FFmpeg...
-python -c "from setup_ffmpeg import ensure_ffmpeg; import sys; p=ensure_ffmpeg(); sys.exit(0 if p else 1)"
+"%PY_EXE%" -c "from setup_ffmpeg import ensure_ffmpeg; import sys; p=ensure_ffmpeg(); sys.exit(0 if p else 1)"
 if errorlevel 1 (
     echo [ERROR] No se pudo configurar FFmpeg.
     exit /b 1
@@ -195,7 +192,7 @@ exit /b 0
 )>"%APP_LOG%"
 
 echo [CHECK] Validando render y endpoints basicos...
-python -c "from app_playlist import app; c=app.test_client(); assert c.get('/').status_code==200; assert c.get('/api/history').status_code==200; assert c.get('/api/queue').status_code==200; print('smoke ok')" 1>>"%APP_LOG%" 2>&1
+"%PY_EXE%" -c "from app_playlist import app; c=app.test_client(); assert c.get('/').status_code==200; assert c.get('/api/history').status_code==200; assert c.get('/api/queue').status_code==200; print('smoke ok')" 1>>"%APP_LOG%" 2>&1
 if errorlevel 1 (
     echo [ERROR] La app no paso la prueba rapida de inicio.
     echo [TIP] Mira el log: %APP_LOG%

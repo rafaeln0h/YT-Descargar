@@ -2,6 +2,15 @@
 
 Este proyecto sigue un esquema incremental propio (`0.012`, `0.013`, …).
 
+## Sin publicar
+
+- Navegación renovada para Descargar, Explorar, Actividad, Biblioteca y Ajustes,
+  con tema claro y oscuro y adaptación a ventanas estrechas.
+- Guía ilustrada en español e instrucciones para descargar e iniciar la
+  aplicación en Windows desde un ZIP, sin instalar Git.
+- Instalación de FFmpeg con verificación del checksum publicado y pruebas del
+  instalador en la suite automatizada.
+
 ## [0.013] - 2026-08-10
 
 - Actualización reproducible a `yt-dlp 2026.07.04` con sus extras oficiales de

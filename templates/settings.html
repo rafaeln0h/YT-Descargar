@@ -4,249 +4,36 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="{{ url_for('static', filename='icons/ymd.svg') }}" type="image/svg+xml">
-    <title>Configuracion - YT-Descargar</title>
+    <title>Ajustes - YT-Descargar</title>
     <meta name="theme-color" content="#09090b">
+    <script src="{{ url_for('static', filename='js/workspace-theme.js') }}"></script>
     <link rel="manifest" href="/static/manifest.webmanifest">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell.css') }}">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        :root {
-            --bg-top: #fff7ed;
-            --bg-mid: #ffe4d6;
-            --bg-bottom: #ffd7b8;
-            --ink: #211818;
-            --muted-ink: #6a5650;
-            --shadow-lg: 0 18px 60px rgba(104, 49, 23, .14);
-            --shadow-md: 0 10px 30px rgba(104, 49, 23, .10);
-        }
-        body {
-            font-family: 'Trebuchet MS', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: var(--ink);
-            background:
-                radial-gradient(circle at top left, rgba(255,255,255,.72), transparent 34%),
-                radial-gradient(circle at right 18%, rgba(217,72,95,.14), transparent 26%),
-                linear-gradient(160deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-bottom) 100%);
-            min-height: 100vh;
-            padding: 24px;
-        }
-        .container { max-width: 1240px; margin: 0 auto; }
-        .topbar, .card {
-            background: linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(255,251,248,.94) 100%);
-            border: 1px solid rgba(255,255,255,.7);
-            border-radius: 24px;
-            box-shadow: var(--shadow-md);
-        }
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            padding: 22px 24px;
-            margin-bottom: 20px;
-        }
-        .topbar h1 {
-            font-size: 30px;
-            color: #2f1912;
-            margin-bottom: 8px;
-        }
-        .muted { color: var(--muted-ink); font-size: 14px; line-height: 1.6; }
-        .card { padding: 24px; margin-bottom: 20px; }
-        .card h2 {
-            font-size: 20px;
-            color: #2b1d16;
-            margin-bottom: 14px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid rgba(217,72,95,.18);
-        }
-        .section-copy {
-            color: var(--muted-ink);
-            font-size: 13px;
-            line-height: 1.6;
-            margin-bottom: 16px;
-        }
-        .grid-2 {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 18px;
-        }
-        .grid-3 {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 18px;
-        }
-        .panel {
-            border-radius: 20px;
-            background: #fff;
-            border: 1px solid rgba(137, 77, 47, .10);
-            padding: 18px;
-        }
-        .panel h3 {
-            font-size: 15px;
-            color: #35231b;
-            margin-bottom: 12px;
-        }
-        .form-group { margin-bottom: 16px; }
-        .form-label {
-            display: block;
-            margin-bottom: 7px;
-            font-size: 13px;
-            font-weight: 800;
-            color: #5f311f;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-        }
-        .form-input, .form-select {
-            width: 100%;
-            border: 2px solid #ead8cf;
-            border-radius: 12px;
-            padding: 11px 13px;
-            font-size: 14px;
-            font-family: inherit;
-            background: #fff;
-        }
-        .form-input:focus, .form-select:focus {
-            outline: none;
-            border-color: #d9485f;
-            box-shadow: 0 0 0 3px rgba(217,72,95,.12);
-        }
-        .inline-check {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            margin-bottom: 12px;
-            color: #263056;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-        .hint {
-            color: var(--muted-ink);
-            font-size: 12px;
-            line-height: 1.5;
-            margin-top: 6px;
-        }
-        .quality-buttons {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 8px;
-        }
-        .quality-btn {
-            border: 2px solid #ead8cf;
-            background: white;
-            border-radius: 12px;
-            padding: 10px;
-            cursor: pointer;
-            font-weight: 800;
-            font-size: 12px;
-            color: #5b3629;
-        }
-        .quality-btn.active {
-            border-color: #d9485f;
-            background: linear-gradient(135deg, #d9485f 0%, #f59e0b 100%);
-            color: #fff;
-        }
-        .actions {
-            display: flex;
-            gap: 10px;
-            margin-top: 18px;
-            flex-wrap: wrap;
-        }
-        .btn {
-            border: none;
-            border-radius: 10px;
-            padding: 10px 14px;
-            font-size: 13px;
-            font-weight: 800;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #d9485f 0%, #f59e0b 100%);
-            color: white;
-        }
-        .btn-secondary {
-            background: #fff4ec;
-            color: #7c2d12;
-            border: 1px solid #ffd6c4;
-        }
-        .status {
-            margin-top: 10px;
-            font-size: 13px;
-            color: #226b2f;
-            min-height: 20px;
-        }
-        .tag-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
-        }
-        .preview-box {
-            border-radius: 14px;
-            border: 1px dashed #e2b7a3;
-            background: #fff8f3;
-            padding: 12px;
-            margin-top: 10px;
-        }
-        .preview-title {
-            font-size: 12px;
-            font-weight: 800;
-            color: #6a3725;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-            margin-bottom: 6px;
-        }
-        .preview-line {
-            font-size: 13px;
-            line-height: 1.5;
-            color: #3f2a21;
-            font-family: Consolas, "Courier New", monospace;
-            word-break: break-word;
-            margin-bottom: 6px;
-        }
-        .path-quick-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 8px;
-        }
-        @media (max-width: 980px) {
-            .grid-2, .grid-3, .tag-grid { grid-template-columns: 1fr; }
-            .topbar { flex-direction: column; align-items: flex-start; }
-        }
-    </style>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/ytm-theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/settings-workspace.css') }}">
 </head>
-<body class="ymd-app-page ymd-settings-page">
-    <div class="container">
-        <div class="topbar">
-            <div>
-                <span class="ymd-brand-kicker">Ajustes</span>
-                <h1>Configuracion</h1>
-                <p class="muted">Calidad, biblioteca, metadatos, covers y sistema.</p>
-            </div>
-            <div class="actions" style="margin-top:0;">
-                <a href="/" class="btn btn-primary">Volver al descargador</a>
-            </div>
-        </div>
+<body class="ymd-app-page ymd-settings-page workspace-settings">
+    {% set workspace_settings = true %}
+    {% include 'partials/workspace_header.html' %}
+    <main id="main-content" class="workspace-content settings-shell" tabindex="-1">
+        <header class="workspace-page-heading">
+            <h1>Ajustes</h1>
+        </header>
 
-        <nav class="ymd-primary-tabs" data-ymd-tablist="settings" aria-label="Secciones de configuración">
-            <button class="is-active" type="button" data-ymd-tab="general" aria-selected="true">Audio y rutas</button>
-            <button type="button" data-ymd-tab="metadata" aria-selected="false">Metadatos</button>
-            <button type="button" data-ymd-tab="engine" aria-selected="false">Motor</button>
-            <button type="button" data-ymd-tab="system" aria-selected="false">Sistema</button>
+        <nav class="settings-tabs" data-ymd-tablist="settings" role="tablist" aria-label="Secciones de configuración">
+            <button class="is-active" id="tab-settings-general" type="button" role="tab" data-ymd-tab="general" aria-controls="panel-settings-general" aria-selected="true">General</button>
+            <button id="tab-settings-metadata" type="button" role="tab" data-ymd-tab="metadata" aria-controls="panel-settings-metadata" aria-selected="false" tabindex="-1">Etiquetas</button>
+            <button id="tab-settings-engine" type="button" role="tab" data-ymd-tab="engine" aria-controls="panel-settings-engine" aria-selected="false" tabindex="-1">Descargas</button>
+            <button id="tab-settings-system" type="button" role="tab" data-ymd-tab="system" aria-controls="panel-settings-system" aria-selected="false" tabindex="-1">Sistema</button>
+            <button id="tab-settings-maintenance" type="button" role="tab" data-ymd-tab="maintenance" aria-controls="panel-settings-maintenance" aria-selected="false" tabindex="-1">Mantenimiento</button>
         </nav>
 
-        <section class="ymd-page-panel is-active" data-ymd-panel="general">
-        <div class="card">
-            <h2>Audio y Organizacion</h2>
-            <p class="section-copy">Estas opciones afectan el formato principal, calidad y estructura de guardado de tus descargas.</p>
-            <div class="grid-2">
-                <div class="panel">
-                    <h3>Salida principal</h3>
+        <section class="settings-section ymd-page-panel is-active" id="panel-settings-general" data-ymd-panel="general" role="tabpanel" aria-labelledby="tab-settings-general">
+            <div class="settings-columns">
+                <div class="settings-block">
+                    <h2>Audio</h2>
                     <div class="form-group">
-                        <label class="form-label">Formato</label>
+                        <label class="form-label" for="audioFormat">Formato</label>
                         <select id="audioFormat" class="form-select">
                             <option value="mp3">MP3 (Recomendado)</option>
                             <option value="m4a">M4A</option>
@@ -257,18 +44,18 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Calidad</label>
-                        <div class="quality-buttons">
-                            <button class="quality-btn" data-quality="128" onclick="setQuality('128', event)">128</button>
-                            <button class="quality-btn" data-quality="192" onclick="setQuality('192', event)">192</button>
-                            <button class="quality-btn" data-quality="256" onclick="setQuality('256', event)">256</button>
-                            <button class="quality-btn" data-quality="320" onclick="setQuality('320', event)">320</button>
+                        <span class="form-label" id="settings-quality-label">Calidad (kbps)</span>
+                        <div class="quality-buttons" role="group" aria-labelledby="settings-quality-label">
+                            <button type="button" class="quality-btn" data-quality="128" aria-pressed="false" onclick="setQuality('128', event)">128</button>
+                            <button type="button" class="quality-btn" data-quality="192" aria-pressed="false" onclick="setQuality('192', event)">192</button>
+                            <button type="button" class="quality-btn" data-quality="256" aria-pressed="false" onclick="setQuality('256', event)">256</button>
+                            <button type="button" class="quality-btn active" data-quality="320" aria-pressed="true" onclick="setQuality('320', event)">320</button>
                         </div>
                         <input type="hidden" id="audioQuality" value="320">
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Duplicados</label>
+                        <label class="form-label" for="duplicateMode">Duplicados</label>
                         <select id="duplicateMode" class="form-select">
                             <option value="skip">Omitir si existe</option>
                             <option value="replace">Reemplazar existente</option>
@@ -276,400 +63,419 @@
                         </select>
                     </div>
                 </div>
-
-                <div class="panel">
-                    <h3>Metadatos y rutas</h3>
-                    <label class="inline-check">
-                        <input type="checkbox" id="smartOrganize" checked>
-                        <span>Organizacion inteligente por artista/album detectado</span>
-                    </label>
-                    <label class="inline-check">
-                        <input type="checkbox" id="embedLyrics" checked>
-                        <span>Incrustar letras cuando existan (YouTube y respaldo LRCLIB)</span>
-                    </label>
-                    <div class="hint">Si YouTube no ofrece captions, se envían artista, título, álbum y duración a la API pública de LRCLIB para buscar una coincidencia exacta.</div>
-                    <label class="inline-check">
-                        <input type="checkbox" id="embedExtendedMetadata" checked>
-                        <span>Incrustar procedencia, codec, capítulos y datos técnicos</span>
-                    </label>
-
+                <div class="settings-block">
+                    <h2>Ubicación</h2>
                     <div class="form-group">
-                        <label class="form-label">Carpeta de descarga (raiz)</label>
+                        <label class="form-label" for="downloadPath">Carpeta de descargas</label>
                         <input type="text" id="downloadPath" class="form-input" placeholder="Ej: D:\\Musica\\YouTube">
-                        <div class="hint">Aqui cambias donde se guarda toda la musica. Puede ser otra unidad, por ejemplo <code>D:\</code> o <code>E:\</code>.</div>
+                        <div class="hint">Puedes elegir otra unidad, por ejemplo <code>D:\</code> o <code>E:\</code>.</div>
                         <div class="path-quick-actions">
                             <button class="btn btn-secondary" type="button" onclick="openDownloadFolder()">Abrir carpeta actual</button>
                         </div>
                     </div>
+                    <label class="inline-check">
+                        <input type="checkbox" id="smartOrganize" checked>
+                        <span>Organizar por artista y álbum detectados</span>
+                    </label>
+                </div>
+            </div>
 
+            <details class="settings-block settings-detail">
+                <summary>Organización de carpetas y nombres</summary>
+                <div class="settings-columns settings-template-fields">
                     <div class="form-group">
-                        <label class="form-label">Carpeta</label>
+                        <label class="form-label" for="folderStructure">Plantilla base de carpetas</label>
                         <input type="text" id="folderStructure" class="form-input" value="{album_artist}/{year} - {album}">
-                        <div class="hint">Plantilla base para canciones individuales, albumes, EP o cuando la playlist usa modo heredado.</div>
+                        <div class="hint">Plantilla base para canciones individuales, álbumes, EP o cuando la playlist usa modo heredado.</div>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Organizacion de sencillos</label>
+                        <label class="form-label" for="singleFolderMode">Organización de sencillos</label>
                         <select id="singleFolderMode" class="form-select">
                             <option value="by_artist">Todos los sencillos en una carpeta por artista</option>
-                            <option value="by_artist_year">Sencillos por artista y ano</option>
+                            <option value="by_artist_year">Sencillos por artista y año</option>
                             <option value="per_release">Una carpeta por lanzamiento</option>
                             <option value="custom">Personalizado (plantilla manual)</option>
                         </select>
-                        <div class="hint">Solo afecta lanzamientos identificados como Single o Sencillo. Los albumes y EP conservan su carpeta.</div>
+                        <div class="hint">Solo afecta lanzamientos identificados como Single o Sencillo. Los álbumes y EP conservan su carpeta.</div>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Plantilla personalizada para sencillos</label>
+                        <label class="form-label" for="singleFolderTemplate">Plantilla personalizada para sencillos</label>
                         <input type="text" id="singleFolderTemplate" class="form-input" placeholder="Ej: {album_artist}/Singles/{year}">
-                        <div class="hint">Variables utiles: <code>{artist}</code>, <code>{album_artist}</code>, <code>{album}</code> y <code>{year}</code>.</div>
+                        <div class="hint">Variables útiles: <code>{artist}</code>, <code>{album_artist}</code>, <code>{album}</code> y <code>{year}</code>.</div>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Organizacion de playlists</label>
+                        <label class="form-label" for="playlistFolderMode">Organización de playlists</label>
                         <select id="playlistFolderMode" class="form-select">
-                            <option value="smart">Inteligente: album oficial o carpeta por playlist</option>
+                            <option value="smart">Inteligente: álbum oficial o carpeta por playlist</option>
                             <option value="inherit">Heredar plantilla base</option>
                             <option value="one_folder">Todo en una carpeta por playlist</option>
-                            <option value="playlist_artist_album">Playlist / artista / album</option>
-                            <option value="playlist_album">Playlist / album</option>
+                            <option value="playlist_artist_album">Playlist / artista / álbum</option>
+                            <option value="playlist_album">Playlist / álbum</option>
                             <option value="by_artist">Biblioteca por artista</option>
-                            <option value="by_album">Biblioteca por album</option>
+                            <option value="by_album">Biblioteca por álbum</option>
                             <option value="owner_playlist_artist">Canal playlist / playlist / artista</option>
                             <option value="custom">Personalizado (plantilla manual)</option>
                         </select>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Plantilla personalizada playlist</label>
+                        <label class="form-label" for="playlistFolderTemplate">Plantilla personalizada playlist</label>
                         <input type="text" id="playlistFolderTemplate" class="form-input" placeholder="Ej: Playlists/{playlist_title}/{artist}/{year} - {album}">
-                        <div class="hint">Variables utiles: <code>{playlist_title}</code>, <code>{playlist_owner}</code>, <code>{artist}</code>, <code>{album_artist}</code>, <code>{album}</code>, <code>{year}</code>, <code>{playlist_track}</code>.</div>
+                        <div class="hint">Variables útiles: <code>{playlist_title}</code>, <code>{playlist_owner}</code>, <code>{artist}</code>, <code>{album_artist}</code>, <code>{album}</code>, <code>{year}</code>, <code>{playlist_track}</code>.</div>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Nombre archivo</label>
+                        <label class="form-label" for="filenameFormat">Nombre de archivo</label>
                         <input type="text" id="filenameFormat" class="form-input" value="{track:02d} {title}">
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Nombre de archivo dentro de playlists</label>
+                        <label class="form-label" for="playlistFilenameFormat">Nombre de archivo dentro de playlists</label>
                         <input type="text" id="playlistFilenameFormat" class="form-input" value="{playlist_track:02d} - {title}">
-                        <div class="hint">El modo inteligente usa este formato solo en playlists normales; los albumes oficiales conservan el formato anterior.</div>
+                        <div class="hint">El modo inteligente usa este formato en las playlists normales. Los álbumes oficiales usan el formato general.</div>
                     </div>
 
-                    <div class="preview-box">
+                    <div class="preview-box settings-full-row">
                         <div class="preview-title">Vista previa de resultado</div>
                         <div class="preview-line" id="trackPreview"></div>
                         <div class="preview-line" id="singlePreview"></div>
                         <div class="preview-line" id="playlistPreview"></div>
-                        <div class="hint">La vista previa se actualiza automaticamente mientras cambias opciones.</div>
+                        <div class="hint">Ejemplo de organización de archivos.</div>
                     </div>
                 </div>
-            </div>
-        </div>
+            </details>
         </section>
 
-        <section class="ymd-page-panel" data-ymd-panel="metadata" hidden>
-        <div class="card">
-            <h2>Etiquetado Inteligente de Playlists</h2>
-            <p class="section-copy">Define como quieres que se escriban las etiquetas de una playlist cuando el contenido mezcla canciones sueltas, albumes y artistas distintos.</p>
-            <div class="tag-grid">
-                <div class="panel">
-                    <div class="form-group">
-                        <label class="form-label">Modo de album</label>
-                        <select id="playlistTagAlbumMode" class="form-select">
-                            <option value="smart">Inteligente: album detectado o nombre de playlist</option>
-                            <option value="playlist_title">Usar siempre el nombre de la playlist</option>
-                            <option value="detected_album">Priorizar album detectado</option>
-                            <option value="artist_plus_playlist">Artista de playlist + nombre de playlist</option>
-                        </select>
-                        <div class="hint">Controla si cada pista conserva su album detectado o si toda la lista se guarda como un solo “album”.</div>
+        <section class="settings-section ymd-page-panel" id="panel-settings-metadata" data-ymd-panel="metadata" role="tabpanel" aria-labelledby="tab-settings-metadata" hidden>
+            <div class="settings-block">
+                <h2>Etiquetas de playlists</h2>
+                <div class="grid-2">
+                    <div class="settings-field-group">
+                        <div class="form-group">
+                            <label class="form-label" for="playlistTagAlbumMode">Modo de álbum</label>
+                            <select id="playlistTagAlbumMode" class="form-select">
+                                <option value="smart">Inteligente: álbum detectado o nombre de playlist</option>
+                                <option value="playlist_title">Usar siempre el nombre de la playlist</option>
+                                <option value="detected_album">Priorizar álbum detectado</option>
+                                <option value="artist_plus_playlist">Artista de playlist + nombre de playlist</option>
+                            </select>
+                            <div class="hint">Controla si cada pista conserva su álbum detectado o si toda la lista se guarda como un solo “album”.</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="playlistTagArtistMode">Modo de artista</label>
+                            <select id="playlistTagArtistMode" class="form-select">
+                                <option value="detected">Usar artista detectado por pista</option>
+                                <option value="playlist_owner">Usar artista/canal de la playlist</option>
+                                <option value="various_artists">Forzar “Various Artists”</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="playlistTagAlbumArtistMode">Album artist</label>
+                            <select id="playlistTagAlbumArtistMode" class="form-select">
+                                <option value="smart">Inteligente: artista real o Various Artists</option>
+                                <option value="playlist_owner">Artista/canal de la playlist</option>
+                                <option value="track_artist">Copiar el artista de la pista</option>
+                                <option value="various_artists">Various Artists</option>
+                                <option value="none">No escribir album artist</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label">Modo de artista</label>
-                        <select id="playlistTagArtistMode" class="form-select">
-                            <option value="detected">Usar artista detectado por pista</option>
-                            <option value="playlist_owner">Usar artista/canal de la playlist</option>
-                            <option value="various_artists">Forzar “Various Artists”</option>
-                        </select>
-                    </div>
+                    <div class="settings-field-group">
+                        <div class="form-group">
+                            <label class="form-label" for="playlistTrackNumberMode">Numeración de pistas</label>
+                            <select id="playlistTrackNumberMode" class="form-select">
+                                <option value="smart">Inteligente: orden playlist o pista real del álbum</option>
+                                <option value="album">Reiniciar por álbum</option>
+                                <option value="playlist">Seguir el orden global de la playlist</option>
+                            </select>
+                            <div class="hint">Ideal si quieres que una playlist mixta conserve numeracion por álbum o como una lista lineal.</div>
+                        </div>
 
-                    <div class="form-group">
-                        <label class="form-label">Album artist</label>
-                        <select id="playlistTagAlbumArtistMode" class="form-select">
-                            <option value="smart">Inteligente: artista real o Various Artists</option>
-                            <option value="playlist_owner">Artista/canal de la playlist</option>
-                            <option value="track_artist">Copiar el artista de la pista</option>
-                            <option value="various_artists">Various Artists</option>
-                            <option value="none">No escribir album artist</option>
-                        </select>
-                    </div>
-                </div>
+                        <div class="form-group">
+                            <label class="form-label" for="playlistTagGenreMode">Género para playlist</label>
+                            <select id="playlistTagGenreMode" class="form-select">
+                                <option value="empty">No escribir género</option>
+                                <option value="playlist_title">Usar el nombre de la playlist</option>
+                                <option value="custom">Usar género personalizado</option>
+                            </select>
+                        </div>
 
-                <div class="panel">
-                    <div class="form-group">
-                        <label class="form-label">Numeracion de pistas</label>
-                        <select id="playlistTrackNumberMode" class="form-select">
-                            <option value="smart">Inteligente: orden playlist o pista real del album</option>
-                            <option value="album">Reiniciar por album</option>
-                            <option value="playlist">Seguir el orden global de la playlist</option>
-                        </select>
-                        <div class="hint">Ideal si quieres que una playlist mixta conserve numeracion por album o como una lista lineal.</div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Genero para playlist</label>
-                        <select id="playlistTagGenreMode" class="form-select">
-                            <option value="empty">No escribir genero</option>
-                            <option value="playlist_title">Usar el nombre de la playlist</option>
-                            <option value="custom">Usar genero personalizado</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Genero personalizado</label>
-                        <input type="text" id="playlistDefaultGenre" class="form-input" placeholder="Ej: Pop, Chill, Mix, Workout">
+                        <div class="form-group">
+                            <label class="form-label" for="playlistDefaultGenre">Género personalizado</label>
+                            <input type="text" id="playlistDefaultGenre" class="form-input" placeholder="Ej: Pop, Chill, Mix, Workout">
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <div class="card">
-            <h2>Etiquetas avanzadas por defecto</h2>
-            <p class="section-copy">Estos valores rellenan campos vacios sin reemplazar datos detectados o escritos manualmente. Se guardan en MP3, M4A/MP4, FLAC, OGG/OPUS y WAV cuando el contenedor lo permite.</p>
-            <div class="grid-3">
-                <div class="form-group">
-                    <label class="form-label">Compositor</label>
-                    <input type="text" id="metadataComposer" class="form-input" placeholder="Compositor predeterminado">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Editorial / sello</label>
-                    <input type="text" id="metadataPublisher" class="form-input" placeholder="Publisher o label">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Copyright</label>
-                    <input type="text" id="metadataCopyright" class="form-input" placeholder="© Titular, año">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Idioma</label>
-                    <input type="text" id="metadataLanguage" class="form-input" placeholder="es, en, und">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">BPM</label>
-                    <input type="number" id="metadataBpm" class="form-input" min="0" max="999" placeholder="120">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">ISRC</label>
-                    <input type="text" id="metadataIsrc" class="form-input" placeholder="Codigo ISRC">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Disco / total discos</label>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                        <input type="number" id="metadataDisc" class="form-input" min="0" placeholder="1">
-                        <input type="number" id="metadataDiscTotal" class="form-input" min="0" placeholder="1">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Total de pistas</label>
-                    <input type="number" id="metadataTrackTotal" class="form-input" min="0" placeholder="12">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Agrupacion / obra</label>
-                    <input type="text" id="metadataGrouping" class="form-input" placeholder="Obra, movimiento o coleccion">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Tipo de lanzamiento</label>
-                    <input type="text" id="metadataReleaseType" class="form-input" placeholder="Album, Single, EP, Broadcast">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Pais de lanzamiento</label>
-                    <input type="text" id="metadataReleaseCountry" class="form-input" placeholder="MX, ES, US">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Estado de lanzamiento</label>
-                    <input type="text" id="metadataReleaseStatus" class="form-input" placeholder="Official, Promotion">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Numero de catalogo</label>
-                    <input type="text" id="metadataCatalogNumber" class="form-input" placeholder="CAT-001">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Codigo de barras</label>
-                    <input type="text" id="metadataBarcode" class="form-input" placeholder="UPC / EAN">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Estado de animo</label>
-                    <input type="text" id="metadataMood" class="form-input" placeholder="Energetic, Chill">
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Comentario</label>
-                <input type="text" id="metadataComment" class="form-input" placeholder="Nota que se escribira en archivos sin comentario">
-            </div>
-            <div class="grid-2">
+            <div class="settings-block">
+                <h2>Letras y datos técnicos</h2>
                 <label class="inline-check">
-                    <input type="checkbox" id="metadataCompilation">
-                    <span>Marcar como compilacion</span>
+                    <input type="checkbox" id="embedLyrics" checked>
+                    <span>Incrustar letras de YouTube o LRCLIB cuando estén disponibles</span>
                 </label>
+                <p class="hint">Para buscar una coincidencia exacta, LRCLIB recibe el artista, el título, el álbum y la duración.</p>
                 <label class="inline-check">
-                    <input type="checkbox" id="metadataExplicit">
-                    <span>Marcar contenido explicito</span>
+                    <input type="checkbox" id="embedExtendedMetadata" checked>
+                    <span>Incrustar procedencia, códec, capítulos y datos técnicos</span>
                 </label>
             </div>
-        </div>
-        </section>
 
-        <section class="ymd-page-panel" data-ymd-panel="engine" hidden>
-        <div class="card">
-            <h2>Motor yt-dlp</h2>
-            <p class="section-copy">Ajustes avanzados para estabilidad, autenticacion y comportamiento del extractor de YouTube/YouTube Music.</p>
-            <div class="grid-3">
-                <div class="panel">
-                    <h3>Cookies y cliente</h3>
+            <details class="settings-block settings-detail">
+                <summary>Etiquetas avanzadas por defecto</summary>
+                <p class="section-copy">Estos valores rellenan campos vacios sin reemplazar datos detectados o escritos manualmente. Se guardan en MP3, M4A/MP4, FLAC, OGG/OPUS y WAV cuando el contenedor lo permite.</p>
+                <div class="grid-3">
                     <div class="form-group">
-                        <label class="form-label">Cookies desde navegador</label>
-                        <select id="cookiesFromBrowser" class="form-select">
-                            <option value="">No usar cookies</option>
-                            <option value="chrome">Chrome</option>
-                            <option value="edge">Edge</option>
-                            <option value="firefox">Firefox</option>
-                            <option value="brave">Brave</option>
-                            <option value="opera">Opera</option>
-                            <option value="vivaldi">Vivaldi</option>
-                        </select>
+                        <label class="form-label" for="metadataComposer">Compositor</label>
+                        <input type="text" id="metadataComposer" class="form-input" placeholder="Compositor predeterminado">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Perfil del navegador</label>
-                        <input type="text" id="cookiesProfile" class="form-input" placeholder="Default, Profile 1, etc.">
+                        <label class="form-label" for="metadataPublisher">Editorial / sello</label>
+                        <input type="text" id="metadataPublisher" class="form-input" placeholder="Publisher o label">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Cliente de YouTube</label>
-                        <input type="text" id="youtubePlayerClient" class="form-input" value="auto">
-                        <div class="hint"><code>auto</code> evita forzar clientes que requieren PO Token. Usa una lista sólo para diagnóstico avanzado.</div>
+                        <label class="form-label" for="metadataCopyright">Copyright</label>
+                        <input type="text" id="metadataCopyright" class="form-input" placeholder="© Titular, año">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Runtime JavaScript</label>
-                        <select id="youtubeJsRuntime" class="form-select">
-                            <option value="auto">Automático (Deno, luego Node)</option>
-                            <option value="deno">Deno</option>
-                            <option value="node">Node.js</option>
-                            <option value="none">Deshabilitado</option>
-                        </select>
-                        <div class="hint">Necesario junto con <code>yt-dlp-ejs</code> para el soporte completo de YouTube.</div>
+                        <label class="form-label" for="metadataLanguage">Idioma</label>
+                        <input type="text" id="metadataLanguage" class="form-input" placeholder="es, en, und">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataBpm">BPM</label>
+                        <input type="number" id="metadataBpm" class="form-input" min="0" max="999" placeholder="120">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataIsrc">ISRC</label>
+                        <input type="text" id="metadataIsrc" class="form-input" placeholder="Codigo ISRC">
+                    </div>
+                    <div class="form-group">
+                        <span class="form-label">Disco / total de discos</span>
+                        <div class="settings-field-pair">
+                            <input type="number" id="metadataDisc" aria-label="Disco" class="form-input" min="0" placeholder="1">
+                            <input type="number" id="metadataDiscTotal" aria-label="Total de discos" class="form-input" min="0" placeholder="1">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataTrackTotal">Total de pistas</label>
+                        <input type="number" id="metadataTrackTotal" class="form-input" min="0" placeholder="12">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataGrouping">Agrupacion / obra</label>
+                        <input type="text" id="metadataGrouping" class="form-input" placeholder="Obra, movimiento o coleccion">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataReleaseType">Tipo de lanzamiento</label>
+                        <input type="text" id="metadataReleaseType" class="form-input" placeholder="Album, Single, EP, Broadcast">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataReleaseCountry">Pais de lanzamiento</label>
+                        <input type="text" id="metadataReleaseCountry" class="form-input" placeholder="MX, ES, US">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataReleaseStatus">Estado de lanzamiento</label>
+                        <input type="text" id="metadataReleaseStatus" class="form-input" placeholder="Official, Promotion">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataCatalogNumber">Numero de catalogo</label>
+                        <input type="text" id="metadataCatalogNumber" class="form-input" placeholder="CAT-001">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataBarcode">Codigo de barras</label>
+                        <input type="text" id="metadataBarcode" class="form-input" placeholder="UPC / EAN">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="metadataMood">Estado de animo</label>
+                        <input type="text" id="metadataMood" class="form-input" placeholder="Energetic, Chill">
                     </div>
                 </div>
-
-                <div class="panel">
-                    <h3>Resiliencia</h3>
-                    <div class="form-group">
-                        <label class="form-label">Reintentos</label>
-                        <input type="number" id="retryCount" class="form-input" min="0" value="10">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Reintentos por fragmento</label>
-                        <input type="number" id="fragmentRetries" class="form-input" min="0" value="10">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Fragmentos concurrentes</label>
-                        <input type="number" id="concurrentFragments" class="form-input" min="1" value="1">
-                    </div>
+                <div class="form-group">
+                    <label class="form-label" for="metadataComment">Comentario</label>
+                    <input type="text" id="metadataComment" class="form-input" placeholder="Nota que se escribira en archivos sin comentario">
                 </div>
-
-                <div class="panel">
-                    <h3>Archivo de historial</h3>
+                <div class="grid-2">
                     <label class="inline-check">
-                        <input type="checkbox" id="useDownloadArchive" checked>
-                        <span>Evitar descargar dos veces el mismo video mediante archivo de historial</span>
+                        <input type="checkbox" id="metadataCompilation">
+                        <span>Marcar como compilacion</span>
                     </label>
-                    <div class="form-group">
-                        <label class="form-label">Archivo de historial de descarga</label>
-                        <input type="text" id="archiveFile" class="form-input">
+                    <label class="inline-check">
+                        <input type="checkbox" id="metadataExplicit">
+                        <span>Marcar contenido explicito</span>
+                    </label>
+                </div>
+            </details>
+        </section>
+
+        <section class="settings-section ymd-page-panel" id="panel-settings-engine" data-ymd-panel="engine" role="tabpanel" aria-labelledby="tab-settings-engine" hidden>
+            <div class="settings-block">
+                <h2>Motor de descargas</h2>
+                <div class="grid-3">
+                    <div class="settings-field-group">
+                        <h3>Cookies y cliente</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="cookiesFromBrowser">Cookies desde navegador</label>
+                            <select id="cookiesFromBrowser" class="form-select">
+                                <option value="">No usar cookies</option>
+                                <option value="chrome">Chrome</option>
+                                <option value="edge">Edge</option>
+                                <option value="firefox">Firefox</option>
+                                <option value="brave">Brave</option>
+                                <option value="opera">Opera</option>
+                                <option value="vivaldi">Vivaldi</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="cookiesProfile">Perfil del navegador</label>
+                            <input type="text" id="cookiesProfile" class="form-input" placeholder="Default, Profile 1, etc.">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="youtubePlayerClient">Cliente de YouTube</label>
+                            <input type="text" id="youtubePlayerClient" class="form-input" value="auto">
+                            <div class="hint"><code>auto</code> evita forzar clientes que requieren PO Token. Usa una lista sólo para diagnóstico avanzado.</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="youtubeJsRuntime">Runtime JavaScript</label>
+                            <select id="youtubeJsRuntime" class="form-select">
+                                <option value="auto">Automático (Deno, luego Node)</option>
+                                <option value="deno">Deno</option>
+                                <option value="node">Node.js</option>
+                                <option value="none">Deshabilitado</option>
+                            </select>
+                            <div class="hint">Necesario junto con <code>yt-dlp-ejs</code> para el soporte completo de YouTube.</div>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Sleep entre descargas (s)</label>
-                        <input type="number" id="sleepInterval" class="form-input" min="0" value="0">
+
+                    <div class="settings-field-group">
+                        <h3>Resiliencia</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="retryCount">Reintentos</label>
+                            <input type="number" id="retryCount" class="form-input" min="0" value="10">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="fragmentRetries">Reintentos por fragmento</label>
+                            <input type="number" id="fragmentRetries" class="form-input" min="0" value="10">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="concurrentFragments">Fragmentos concurrentes</label>
+                            <input type="number" id="concurrentFragments" class="form-input" min="1" value="1">
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Sleep maximo (s)</label>
-                        <input type="number" id="maxSleepInterval" class="form-input" min="0" value="0">
+
+                    <div class="settings-field-group">
+                        <h3>Archivo de historial</h3>
+                        <label class="inline-check">
+                            <input type="checkbox" id="useDownloadArchive" checked>
+                            <span>Evitar descargar dos veces el mismo video mediante archivo de historial</span>
+                        </label>
+                        <div class="form-group">
+                            <label class="form-label" for="archiveFile">Archivo de historial de descarga</label>
+                            <input type="text" id="archiveFile" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="sleepInterval">Pausa entre descargas (s)</label>
+                            <input type="number" id="sleepInterval" class="form-input" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="maxSleepInterval">Pausa máxima (s)</label>
+                            <input type="number" id="maxSleepInterval" class="form-input" min="0" value="0">
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
         </section>
 
-        <section class="ymd-page-panel" data-ymd-panel="system" hidden>
-        <div class="card">
-            <h2>Energía</h2>
-            <p class="section-copy">Controla el comportamiento del equipo durante descargas largas.</p>
-            <label class="inline-check">
-                <input type="checkbox" id="preventSleepDuringDownloads" checked>
-                <span>Evitar suspensión mientras haya descargas activas</span>
-            </label>
-        </div>
+        <section class="settings-section ymd-page-panel" id="panel-settings-system" data-ymd-panel="system" role="tabpanel" aria-labelledby="tab-settings-system" hidden>
+            <div class="settings-columns">
+                <div class="settings-stack">
+                    <div class="settings-block">
+                        <h2>Energía</h2>
+                        <p class="section-copy">Controla el comportamiento del equipo durante descargas largas.</p>
+                        <label class="inline-check">
+                            <input type="checkbox" id="preventSleepDuringDownloads" checked>
+                            <span>Evitar suspensión mientras haya descargas activas</span>
+                        </label>
+                    </div>
 
-        <div class="card">
-            <h2>Actualizaciones desde GitHub</h2>
-            <p class="section-copy">Repositorio conectado: <a href="https://github.com/rafaeln0h/YT-Descargar" target="_blank" rel="noopener noreferrer">rafaeln0h/YT-Descargar</a>. Los avisos se activan solo con Releases publicadas, nunca con commits incompletos.</p>
-            <label class="inline-check">
-                <input type="checkbox" id="checkForUpdates" checked>
-                <span>Comprobar actualizaciones estables y mostrar una recomendacion discreta</span>
-            </label>
-            <div class="actions" style="margin-top:12px;">
-                <button class="btn btn-secondary" type="button" onclick="checkUpdateNow()">Comprobar ahora</button>
+                    <div class="settings-block">
+                        <h2>Actualizaciones desde GitHub</h2>
+                        <p class="section-copy">Repositorio conectado: <a href="https://github.com/rafaeln0h/YT-Descargar" target="_blank" rel="noopener noreferrer">rafaeln0h/YT-Descargar</a>. Los avisos se activan solo con Releases publicadas, nunca con commits incompletos.</p>
+                        <label class="inline-check">
+                            <input type="checkbox" id="checkForUpdates" checked>
+                            <span>Comprobar actualizaciones estables y mostrar una recomendacion discreta</span>
+                        </label>
+                        <div class="actions">
+                            <button class="btn btn-secondary" type="button" onclick="checkUpdateNow()">Comprobar ahora</button>
+                        </div>
+                    </div>
+                    <div class="settings-block">
+                        <h2>Configuración</h2>
+                        <div class="actions">
+                            <button class="btn btn-secondary" type="button" onclick="loadConfig()">Restaurar desde archivo</button>
+                            <button class="btn btn-secondary" type="button" onclick="resetConfig()">Restablecer configuración</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-block">
+                    <h2>Diagnóstico del motor</h2>
+                    <p class="section-copy">Comprueba las versiones activas y los componentes requeridos por yt-dlp.</p>
+                    <div id="engineDiagnostics" class="settings-diagnostics" aria-live="polite">Consultando componentes...</div>
+                    <div class="actions">
+                        <button class="btn btn-secondary" type="button" onclick="loadEngineDiagnostics()">Volver a comprobar</button>
+                    </div>
+                </div>
             </div>
-        </div>
-
-        <div class="card">
-            <h2>Diagnóstico del motor</h2>
-            <p class="section-copy">Comprueba las versiones activas y los componentes requeridos por yt-dlp.</p>
-            <div id="engineDiagnostics" class="panel" style="white-space:pre-line;">Consultando componentes...</div>
-            <div class="actions" style="margin-top:12px;">
-                <button class="btn btn-secondary" type="button" onclick="loadEngineDiagnostics()">Volver a comprobar</button>
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>Mantenimiento</h2>
-            <p class="section-copy">Si borraste archivos manualmente y la app dice que ya estaban descargados, usa estas acciones para desbloquear nuevas descargas.</p>
-            <div class="actions">
-                <button class="btn btn-primary" type="button" onclick="repairLibraryMetadata(false)">Analizar organización y tags</button>
-                <button class="btn btn-secondary" type="button" onclick="repairLibraryMetadata(true)">Aplicar reparación de carpetas y tags</button>
-                <button class="btn btn-primary" type="button" onclick="repairLibraryCovers()">Reparar covers de la biblioteca</button>
-                <button class="btn btn-secondary" onclick="clearArchiveOnly()">Permitir redescarga (limpiar archivo de descargas)</button>
-                <button class="btn btn-secondary" onclick="clearHistoryOnly()">Limpiar historial de la app</button>
-                <button class="btn btn-secondary" onclick="clearAllMaintenance()">Limpiar todo (historial + archivo de descargas)</button>
-                <button class="btn btn-secondary" onclick="removeLegacyMetadataJson()">Eliminar JSON de metadatos antiguos</button>
-            </div>
-            <label class="inline-check" style="margin-top:12px;">
-                <input type="checkbox" id="analyzeAudioLoudness">
-                <span>Calcular loudness y ReplayGain al aplicar (más lento, no altera el audio)</span>
-            </label>
-            <label class="inline-check">
-                <input type="checkbox" id="repairCoversDuringMetadata" checked>
-                <span>Buscar e incrustar covers faltantes al aplicar reparación</span>
-            </label>
-            <label class="inline-check">
-                <input type="checkbox" id="repairLyricsDuringMetadata" checked>
-                <span>Buscar e incrustar letras faltantes con LRCLIB cuando haya coincidencia</span>
-            </label>
-            <div class="hint" id="metadataRepairStatus">Primero ejecuta la simulación. Cada aplicación crea respaldos y un journal reversible.</div>
-            <div class="hint" id="coverRepairStatus">Reemplaza thumbnails de video por covers cuadrados de álbum cuando existe una coincidencia confiable.</div>
-        </div>
         </section>
 
-        <div class="card ymd-save-dock">
-            <h2>Guardar</h2>
-            <div class="actions">
-                <button class="btn btn-primary" onclick="saveConfig()">Guardar configuracion</button>
-                <button class="btn btn-secondary" onclick="loadConfig()">Restaurar desde archivo</button>
-                <button class="btn btn-secondary" onclick="resetConfig()">Restablecer configuracion</button>
-                <a href="/" class="btn btn-secondary">Ir al descargador</a>
+        <section class="settings-section ymd-page-panel" id="panel-settings-maintenance" data-ymd-panel="maintenance" role="tabpanel" aria-labelledby="tab-settings-maintenance" hidden>
+            <div class="settings-block">
+                <h2>Reparar biblioteca</h2>
+                <div class="actions">
+                    <button class="btn btn-secondary" type="button" onclick="repairLibraryMetadata(false)">Analizar organización y etiquetas</button>
+                    <button class="btn btn-secondary" type="button" onclick="repairLibraryMetadata(true)">Aplicar reparación de carpetas y etiquetas</button>
+                    <button class="btn btn-secondary" type="button" onclick="repairLibraryCovers()">Reparar portadas</button>
+                </div>
+                <details class="settings-detail settings-repair-options">
+                    <summary>Opciones de reparación</summary>
+                    <label class="inline-check">
+                        <input type="checkbox" id="analyzeAudioLoudness">
+                        <span>Calcular volumen y ReplayGain sin modificar el audio</span>
+                    </label>
+                    <label class="inline-check">
+                        <input type="checkbox" id="repairCoversDuringMetadata" checked>
+                        <span>Buscar e incrustar portadas faltantes</span>
+                    </label>
+                    <label class="inline-check">
+                        <input type="checkbox" id="repairLyricsDuringMetadata" checked>
+                        <span>Buscar e incrustar letras faltantes con LRCLIB</span>
+                    </label>
+                </details>
+                <p class="hint" id="metadataRepairStatus" role="status">Ejecuta primero el análisis. La reparación crea respaldos y un registro reversible.</p>
+                <p class="hint" id="coverRepairStatus" role="status">La reparación de portadas busca coincidencias para sustituir miniaturas de video.</p>
             </div>
-            <div id="status" class="status"></div>
-        </div>
-    </div>
+
+            <div class="settings-block">
+                <h2>Limpiar historial y archivos</h2>
+                <p class="section-copy">Limpia el archivo de descargas para volver a descargar contenido que eliminaste.</p>
+                <div class="actions">
+                    <button class="btn btn-secondary" type="button" onclick="clearArchiveOnly()">Limpiar archivo de descargas</button>
+                    <button class="btn btn-secondary" type="button" onclick="clearHistoryOnly()">Limpiar historial de la app</button>
+                    <button class="btn btn-secondary" type="button" onclick="clearAllMaintenance()">Limpiar historial y archivo de descargas</button>
+                    <button class="btn btn-secondary" type="button" onclick="removeLegacyMetadataJson()">Eliminar JSON de metadatos antiguos</button>
+                </div>
+            </div>
+        </section>
+
+        <footer class="settings-save-bar">
+            <div id="status" class="status" role="status" aria-live="polite"></div>
+            <button class="btn btn-primary" type="button" onclick="saveConfig()">Guardar cambios</button>
+        </footer>
+    </main>
 
     <script>
         let cachedConfig = null;
@@ -695,24 +501,25 @@
             playlist_track: 12
         };
 
-        function setQuality(quality, evt) {
-            document.querySelectorAll('.quality-btn').forEach((b) => b.classList.remove('active'));
-            if (evt && evt.target) evt.target.classList.add('active');
+        function setQuality(quality) {
+            document.querySelectorAll('.quality-btn').forEach((button) => {
+                const selected = button.dataset.quality === quality;
+                button.classList.toggle('active', selected);
+                button.setAttribute('aria-pressed', String(selected));
+            });
             document.getElementById('audioQuality').value = quality;
         }
 
         function showStatus(message, isError = false) {
             const el = document.getElementById('status');
             el.textContent = message || '';
-            el.style.color = isError ? '#9a1f1f' : '#226b2f';
+            el.dataset.statusTone = isError ? 'error' : 'success';
         }
 
         function applyConfigToForm(config) {
             if (!config || typeof config !== 'object') return;
             document.getElementById('audioFormat').value = config.audio_format || 'mp3';
-            document.getElementById('audioQuality').value = config.audio_quality || '320';
-            document.querySelectorAll('.quality-btn').forEach((b) => b.classList.remove('active'));
-            document.querySelector(`.quality-btn[data-quality="${document.getElementById('audioQuality').value}"]`)?.classList.add('active');
+            setQuality(String(config.audio_quality || '320'));
             document.getElementById('duplicateMode').value = config.duplicate_mode || 'skip';
             document.getElementById('smartOrganize').checked = config.smart_organize !== false;
             document.getElementById('embedLyrics').checked = config.embed_lyrics !== false;
@@ -1084,7 +891,7 @@
                 const config = await res.json();
                 cachedConfig = config;
                 applyConfigToForm(config);
-                showStatus('Configuracion cargada.');
+                showStatus('Configuración cargada.');
             } catch (e) {
                 showStatus(`Error al cargar: ${e.message}`, true);
             }
@@ -1107,7 +914,7 @@
                 const payload = await res.json();
                 cachedConfig = payload.config || updated;
                 applyConfigToForm(cachedConfig);
-                showStatus('Configuracion guardada correctamente.');
+                showStatus('Configuración guardada.');
             } catch (e) {
                 showStatus(`Error al guardar: ${e.message}`, true);
             }
@@ -1123,7 +930,7 @@
                 if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
                 cachedConfig = data.config || null;
                 if (cachedConfig) applyConfigToForm(cachedConfig);
-                showStatus('Configuracion restablecida correctamente.');
+                showStatus('Configuración restablecida.');
             } catch (e) {
                 showStatus(`Error al restablecer: ${e.message}`, true);
             }
