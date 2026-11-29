@@ -104,10 +104,12 @@
         state.view = view;
         state.detail = detail;
         byId("libraryViewTabs")?.querySelectorAll("[data-library-view]").forEach((tab) => {
-            const selected = tab.dataset.libraryView === view && !detail;
+            const selected = tab.dataset.libraryView === view;
             tab.classList.toggle("is-active", selected);
             tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
         });
+        byId("librarySurface")?.setAttribute("aria-labelledby", `library-view-${view}`);
         renderLibrary();
     }
 
@@ -212,7 +214,7 @@
         actions.append(actionButton("Reproducir todo", "primary", songs));
         actions.append(actionButton("Aleatorio", "secondary", songs, true));
         const repair = element("a", "library-action library-action--secondary", "Reparar tags/covers");
-        repair.href = "/settings#system";
+        repair.href = "/settings#maintenance";
         actions.appendChild(repair);
         hero.append(metrics, actions);
         return hero;
@@ -721,8 +723,13 @@
 
     function bindKeyboard() {
         document.addEventListener("keydown", (event) => {
-            const tag = event.target?.tagName?.toLowerCase();
-            if (["input", "textarea", "select", "button"].includes(tag)) return;
+            if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+            if (event.key === "Escape") {
+                closeSidePanels();
+                byId("videoStage").hidden = true;
+                return;
+            }
+            if (event.target?.closest?.("a, input, textarea, select, button, summary, [contenteditable]")) return;
             if (event.code === "Space") { event.preventDefault(); togglePlayback(); }
             if (event.key.toLowerCase() === "n") nextTrack();
             if (event.key.toLowerCase() === "p") previousTrack();
@@ -730,13 +737,25 @@
             const media = activeMedia();
             if (event.key === "ArrowRight" && media) media.currentTime = Math.min(media.duration || Infinity, media.currentTime + 5);
             if (event.key === "ArrowLeft" && media) media.currentTime = Math.max(0, media.currentTime - 5);
-            if (event.key === "Escape") { closeSidePanels(); byId("videoStage").hidden = true; }
         });
     }
 
     function init() {
-        byId("libraryViewTabs")?.querySelectorAll("[data-library-view]").forEach((tab) => {
+        const viewTabs = Array.from(byId("libraryViewTabs")?.querySelectorAll("[data-library-view]") || []);
+        viewTabs.forEach((tab, index) => {
             tab.addEventListener("click", () => setView(tab.dataset.libraryView));
+            tab.addEventListener("keydown", (event) => {
+                let next = index;
+                if (event.key === "ArrowLeft") next -= 1;
+                else if (event.key === "ArrowRight") next += 1;
+                else if (event.key === "Home") next = 0;
+                else if (event.key === "End") next = viewTabs.length - 1;
+                else return;
+                event.preventDefault();
+                const target = viewTabs[(next + viewTabs.length) % viewTabs.length];
+                target.click();
+                target.focus();
+            });
         });
         byId("libraryRefresh")?.addEventListener("click", () => loadLibrary(true));
         byId("librarySearch")?.addEventListener("input", (event) => {

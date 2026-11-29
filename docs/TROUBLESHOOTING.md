@@ -1,14 +1,19 @@
 # Diagnóstico de fallos
 
+Para instalar y abrir YT-Descargar por primera vez, sigue la [guía de uso](GUIA_DE_USO.md#instalar-en-windows).
+
 ## La detección o descarga dejó de funcionar
 
-1. Actualiza dependencias: `python -m pip install -U -r requirements.txt`.
-2. Abre `http://localhost:5000/api/system/health`.
-3. Revisa `logs/ymd.log` o `/api/system/logs?limit=300`.
-4. Comprueba FFmpeg con `ffmpeg_portable\bin\ffmpeg.exe -version`.
-5. Si el video requiere sesión, configura navegador y perfil en Ajustes.
-6. Abre Configuración → Sistema → Diagnóstico del motor y confirma que
-   `yt-dlp-ejs`, un runtime JavaScript y FFmpeg aparezcan disponibles.
+1. En Windows, vuelve a abrir **start.bat** para que busque actualizaciones
+   de las dependencias. Si usas instalación manual, ejecuta
+   `python -m pip install -U -r requirements.txt` en el entorno de la aplicación.
+2. Abre **Ajustes > Sistema > Diagnóstico del motor** y consulta el estado de
+   `yt-dlp-ejs`, el runtime de JavaScript y FFmpeg.
+3. En **Actividad > Registro de descargas** puedes ver mensajes de la sesión.
+   Para más detalle, revisa `logs/ymd.log` o abre `/api/system/logs?limit=300`
+   en la dirección local de la aplicación.
+4. Si una descarga autorizada requiere sesión, configura navegador y perfil
+   en **Ajustes > Descargas**.
 
 No publiques cookies ni el contenido completo de perfiles del navegador.
 
@@ -33,8 +38,8 @@ la información. Prueba M4A u OPUS para evitar conversiones adicionales.
 
 ## El minirreproductor no muestra archivos
 
-- Revisa `download_path` en Configuración.
-- Pulsa **Actualizar** en Biblioteca.
+- Revisa **Carpeta de descargas** en **Ajustes > General**.
+- Pulsa **Reescanear carpeta** en **Biblioteca**.
 - Confirma que la extensión esté soportada.
 - La biblioteca no sale de la raíz configurada por diseño.
 

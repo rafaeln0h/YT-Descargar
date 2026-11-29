@@ -234,7 +234,7 @@
             : (localPending === 1 ? "1 tarea pendiente" : `${localPending} tareas pendientes`);
         popout.querySelector("small").textContent = activeItems.length
             ? `${first.title || first.label || "Procesando"}${progress ? ` · ${progress}%` : ""} · Ver progreso`
-            : "Falta pulsar Iniciar cola · Ir a Descargas";
+            : "Falta pulsar Iniciar cola · Ir a Actividad";
     }
 
     async function pollQueueEvents() {
@@ -356,55 +356,90 @@
     function initPageTabs() {
         const tablist = document.querySelector("[data-ymd-tablist]");
         if (!tablist) return;
-        const tabs = Array.from(tablist.querySelectorAll("[data-ymd-tab]"));
-        const panels = Array.from(document.querySelectorAll("[data-ymd-panel]"));
-        if (!tabs.length || !panels.length) return;
+        const links = Array.from(tablist.querySelectorAll("[data-ymd-tab]"));
+        const panels = new Map(Array.from(document.querySelectorAll("[data-ymd-panel]"))
+            .map((panel) => [panel.dataset.ymdPanel, panel]));
+        if (!links.length || !panels.size) return;
 
-        const knownTabs = new Set(tabs.map((tab) => tab.dataset.ymdTab));
-        const defaultTab = tabs.find((tab) => tab.classList.contains("is-active"))?.dataset.ymdTab
-            || tabs[0].dataset.ymdTab;
+        const primary = tablist.dataset.ymdTablist === "main";
+        const defaultPanel = links[0].dataset.ymdTab;
+        const headingText = document.title;
+        let current;
 
-        const activate = (name, { updateHash = true } = {}) => {
-            const target = knownTabs.has(name) ? name : defaultTab;
-            const render = () => {
-                tabs.forEach((tab) => {
-                    const selected = tab.dataset.ymdTab === target;
-                    tab.classList.toggle("is-active", selected);
-                    tab.setAttribute("aria-selected", String(selected));
-                    tab.tabIndex = selected ? 0 : -1;
-                });
-                panels.forEach((panel) => {
-                    const selected = panel.dataset.ymdPanel === target;
-                    panel.hidden = !selected;
-                    panel.classList.toggle("is-active", selected);
-                });
-            };
-            if (document.startViewTransition) document.startViewTransition(render);
-            else render();
-            if (updateHash && location.hash !== `#${target}`) history.replaceState(null, "", `#${target}`);
-        };
+        function activate(name, { navigate = false, moveFocus = false } = {}) {
+            const panel = panels.get(name);
+            if (!panel) return;
 
-        tabs.forEach((tab, index) => {
-            tab.addEventListener("click", () => activate(tab.dataset.ymdTab));
-            tab.addEventListener("keydown", (event) => {
-                if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+            for (const link of links) {
+                const selected = link.dataset.ymdTab === name;
+                link.classList.toggle("is-active", selected);
+                if (primary) {
+                    if (selected) link.setAttribute("aria-current", "page");
+                    else link.removeAttribute("aria-current");
+                } else {
+                    link.setAttribute("aria-selected", String(selected));
+                    link.tabIndex = selected ? 0 : -1;
+                }
+            }
+            for (const [key, section] of panels) {
+                section.hidden = key !== name;
+                section.classList.toggle("is-active", key === name);
+            }
+            if (navigate && current !== name && location.hash !== `#${name}`) {
+                history.pushState(null, "", `#${name}`);
+                if (primary) window.scrollTo({ top: 0, behavior: "instant" });
+            }
+            current = name;
+
+            if (primary) {
+                const heading = panel.querySelector("h1");
+                document.title = heading ? `${heading.textContent} · YT-Descargar` : headingText;
+                if (moveFocus) heading?.focus({ preventScroll: true });
+            }
+        }
+
+        function handleNavigation(event) {
+            if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const link = event.currentTarget;
+            activate(link.dataset.ymdTab || link.dataset.workspaceLink, { navigate: true, moveFocus: primary });
+        }
+
+        links.forEach((link, index) => {
+            link.addEventListener("click", handleNavigation);
+            if (primary) return;
+            link.setAttribute("role", "tab");
+            link.id ||= `settings-tab-${link.dataset.ymdTab}`;
+            const panel = panels.get(link.dataset.ymdTab);
+            if (panel) {
+                panel.id ||= `settings-panel-${link.dataset.ymdTab}`;
+                panel.setAttribute("role", "tabpanel");
+                panel.setAttribute("aria-labelledby", link.id);
+                link.setAttribute("aria-controls", panel.id);
+            }
+            link.addEventListener("keydown", (event) => {
+                const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+                let next = index + (direction || 0);
+                if (event.key === "Home") next = 0;
+                else if (event.key === "End") next = links.length - 1;
+                else if (!direction) return;
                 event.preventDefault();
-                const direction = event.key === "ArrowRight" ? 1 : -1;
-                const next = tabs[(index + direction + tabs.length) % tabs.length];
-                next.focus();
-                activate(next.dataset.ymdTab);
+                const target = links[(next + links.length) % links.length];
+                target.focus();
+                activate(target.dataset.ymdTab, { navigate: true });
             });
         });
-        tablist.querySelectorAll("[data-ymd-action='library']").forEach((button) => {
-            button.addEventListener("click", () => {
-                const drawer = document.getElementById("libraryDrawer");
-                if (drawer) drawer.hidden = false;
-                document.getElementById("libraryRefresh")?.click();
-                document.getElementById("librarySearch")?.focus();
-            });
+
+        if (!primary) tablist.setAttribute("role", "tablist");
+        document.querySelectorAll("[data-workspace-link]").forEach((link) => {
+            link.addEventListener("click", handleNavigation);
         });
-        window.addEventListener("hashchange", () => activate(location.hash.slice(1), { updateHash: false }));
-        activate(location.hash.slice(1), { updateHash: false });
+        window.addEventListener("hashchange", () => {
+            const name = location.hash.slice(1);
+            if (!name || panels.has(name)) activate(name || defaultPanel);
+        });
+        const initial = location.hash.slice(1);
+        activate(panels.has(initial) ? initial : defaultPanel);
     }
 
     function init() {

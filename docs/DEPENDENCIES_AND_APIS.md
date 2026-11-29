@@ -10,12 +10,12 @@ sale del equipo. La aplicación funciona en `127.0.0.1` y no requiere una cuenta
 | Python | 3.11 o posterior | Backend y tareas | https://www.python.org/ |
 | Flask | `>=3.1.3,<4` | Servidor web local | https://flask.palletsprojects.com/ |
 | Flask-Cors | `>=6.0.5,<7` | CORS limitado a loopback | https://flask-cors.readthedocs.io/ |
-| yt-dlp | `[default,curl-cffi,deno]>=2026.8.19` | Detección, EJS, runtime JS e impersonación compatible | https://github.com/yt-dlp/yt-dlp |
+| yt-dlp | `[default,curl-cffi,deno]>=2026.11.23` | Detección, EJS, runtime JS e impersonación compatible | https://github.com/yt-dlp/yt-dlp |
 | FFmpeg/ffprobe | disponible en `PATH` o `ffmpeg_portable/` | Conversión y análisis multimedia | https://ffmpeg.org/ |
 | Mutagen | `>=1.48.1,<2` | Lectura y escritura de tags | https://mutagen.readthedocs.io/ |
 | musicbrainzngs | `>=0.7.1,<1` | Cliente MusicBrainz | https://python-musicbrainzngs.readthedocs.io/ |
-| ytmusicapi | `>=1.12.3,<2` | Consulta opcional de álbumes y créditos públicos de YouTube Music | https://ytmusicapi.readthedocs.io/ |
-| Pillow | `>=12.3.0,<13` | Validación y recorte cuadrado de covers | https://pillow.readthedocs.io/ |
+| ytmusicapi | `>=1.12.4,<2` | Consulta opcional de álbumes y créditos públicos de YouTube Music | https://ytmusicapi.readthedocs.io/ |
+| Pillow | `>=13.0.0,<14` | Validación y recorte cuadrado de covers | https://pillow.readthedocs.io/ |
 | Requests | `>=2.34.2,<3` | HTTP con timeouts y límites | https://requests.readthedocs.io/ |
 
 Instalación:

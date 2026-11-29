@@ -1,13 +1,19 @@
+import hashlib
 import os
+import re
 import shutil
 import sys
+import tempfile
 import urllib.request
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 FFMPEG_DIR = Path(__file__).parent / 'ffmpeg_portable'
 FFMPEG_BIN = FFMPEG_DIR / 'bin' / 'ffmpeg.exe'
 FFPROBE_BIN = FFMPEG_DIR / 'bin' / 'ffprobe.exe'
+RELEASE_URL = 'https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest'
+ARCHIVE_NAME = 'ffmpeg-n9.1-latest-win64-gpl-9.1.zip'
+EXECUTABLE_NAMES = ('ffmpeg.exe', 'ffprobe.exe')
 
 
 def check_ffmpeg():
@@ -21,119 +27,162 @@ def check_ffmpeg():
     return None
 
 
-def _safe_extract(zip_ref, destination):
+def _safe_extract(zip_ref, destination, members=None):
     """Extrae sin permitir rutas absolutas o traversal dentro del ZIP."""
     destination = Path(destination).resolve()
-    for member in zip_ref.infolist():
+    selected = zip_ref.infolist() if members is None else members
+    for member in selected:
         target = (destination / member.filename).resolve()
         try:
             target.relative_to(destination)
         except ValueError as exc:
             raise ValueError(f"Entrada ZIP insegura: {member.filename}") from exc
-    zip_ref.extractall(destination)
+    zip_ref.extractall(destination, selected)
+
+
+def _published_checksum():
+    with urllib.request.urlopen(f'{RELEASE_URL}/checksums.sha256', timeout=30) as response:
+        checksums = response.read(65536).decode('ascii')
+    matches = []
+    for line in checksums.splitlines():
+        checksum, separator, filename = line.partition(' ')
+        if separator and filename.lstrip().removeprefix('*') == ARCHIVE_NAME:
+            matches.append(checksum)
+    if len(matches) != 1 or not re.fullmatch(r'[0-9a-fA-F]{64}', matches[0]):
+        raise ValueError(f"No se encontró un SHA-256 válido para {ARCHIVE_NAME}")
+    return matches[0].lower()
+
+
+def _stage_pair(zip_path, staging_dir):
+    binaries = staging_dir / 'bin'
+    with zipfile.ZipFile(zip_path) as archive:
+        members = [
+            info for info in archive.infolist()
+            if not info.is_dir()
+            and PurePosixPath(info.filename).parent.name == 'bin'
+            and PurePosixPath(info.filename).name in EXECUTABLE_NAMES
+            and info.file_size > 0
+        ]
+        if sorted(PurePosixPath(info.filename).name for info in members) != sorted(EXECUTABLE_NAMES):
+            raise ValueError("El ZIP debe contener una sola copia de ffmpeg.exe y ffprobe.exe")
+        if len({PurePosixPath(info.filename).parent for info in members}) != 1:
+            raise ValueError("FFmpeg y ffprobe deben estar en la misma carpeta del ZIP")
+        extraction_dir = staging_dir / 'extracted'
+        _safe_extract(archive, extraction_dir, members)
+        binaries.mkdir()
+        for member in members:
+            (extraction_dir / member.filename).replace(binaries / PurePosixPath(member.filename).name)
+    return binaries
+
+
+def _commit_pair(staged_binaries):
+    destination = FFMPEG_BIN.parent
+    if not destination.exists():
+        staged_binaries.rename(destination)
+        return
+
+    targets = (FFMPEG_BIN, FFPROBE_BIN)
+    existing = [target for target in targets if target.is_file()]
+    if len(existing) == len(targets):
+        return
+
+    # Aparta una instalación incompleta para que el arranque nunca detecte
+    # una combinación de dos compilaciones distintas.
+    previous = []
+    installed = []
+    try:
+        for target in existing:
+            backup = staged_binaries.parent / f'previous-{target.name}'
+            target.replace(backup)
+            previous.append((backup, target))
+        for target in targets:
+            (staged_binaries / target.name).replace(target)
+            installed.append(target)
+    except OSError:
+        for target in installed:
+            target.unlink(missing_ok=True)
+        for backup, target in previous:
+            backup.replace(target)
+        raise
+
+
+def _install_pair(staged_binaries):
+    if sys.platform == 'win32':
+        import msvcrt
+
+        # Windows libera el bloqueo también si se interrumpe el proceso.
+        with (FFMPEG_DIR / 'install.lock').open('a+b') as lock:
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+            _commit_pair(staged_binaries)
+    else:
+        _commit_pair(staged_binaries)
 
 
 def download_ffmpeg():
-    """Descarga FFmpeg portable para Windows"""
+    """Descarga y verifica FFmpeg portable para Windows."""
+    if check_ffmpeg():
+        return True
     if os.name != 'nt':
         print("[AVISO] La descarga automática de FFmpeg sólo está disponible en Windows.")
         print("[TIP] Instala ffmpeg y ffprobe con el gestor de paquetes de tu sistema.")
         return False
-    print("[SETUP] Descargando FFmpeg portable (100-150 MB)...")
+    print("[SETUP] Descargando FFmpeg portable 9.1 (aprox. 200 MB)...")
     print("[SETUP] Esto puede tomar varios minutos...")
 
-    FFMPEG_DIR.mkdir(parents=True, exist_ok=True)
-    zip_path = FFMPEG_DIR / 'ffmpeg.zip'
-
     try:
-        url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
-        print("[DESCARGA] Conectando a GitHub...")
+        FFMPEG_DIR.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='download-', dir=FFMPEG_DIR) as directory:
+            staging_dir = Path(directory)
+            zip_path = staging_dir / ARCHIVE_NAME
+            expected_checksum = _published_checksum()
+            with urllib.request.urlopen(f'{RELEASE_URL}/{ARCHIVE_NAME}', timeout=60) as response:
+                with zip_path.open('wb') as archive:
+                    shutil.copyfileobj(response, archive)
+            with zip_path.open('rb') as archive:
+                actual_checksum = hashlib.file_digest(archive, 'sha256').hexdigest()
+            if actual_checksum != expected_checksum:
+                raise ValueError("El SHA-256 del ZIP de FFmpeg no coincide con el publicado")
 
-        class ProgressBar:
-            def __init__(self):
-                self.last_print = 0
-
-            def __call__(self, block_num, block_size, total_size):
-                downloaded = block_num * block_size
-                if total_size > 0:
-                    percent = min(downloaded * 100 / total_size, 100)
-                    if percent - self.last_print >= 5 or percent == 100:
-                        mb_downloaded = downloaded / (1024 * 1024)
-                        mb_total = total_size / (1024 * 1024)
-                        print(f"[DESCARGA] {percent:.0f}% ({mb_downloaded:.1f}/{mb_total:.1f} MB)")
-                        self.last_print = percent
-
-        progress = ProgressBar()
-        urllib.request.urlretrieve(url, zip_path, reporthook=progress)
-        print("[OK] Descarga completada")
-
-        print("[SETUP] Extrayendo archivos...")
-        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-            _safe_extract(zip_ref, FFMPEG_DIR / 'temp')
-
-        bin_dir = FFMPEG_DIR / 'bin'
-        bin_dir.mkdir(parents=True, exist_ok=True)
-
-        print("[SETUP] Buscando executables...")
-        found_count = 0
-        for root, dirs, files in os.walk(FFMPEG_DIR / 'temp'):
-            for file in files:
-                if file in ['ffmpeg.exe', 'ffprobe.exe']:
-                    src = Path(root) / file
-                    dst = bin_dir / file
-                    print(f"[COPIA] {file}...")
-                    shutil.copy2(src, dst)
-                    found_count += 1
-
-        if found_count < 2:
-            print(f"[AVISO] Solo se encontraron {found_count}/2 archivos")
-
-        print("[LIMPIEZA] Eliminando archivos temporales...")
-        shutil.rmtree(FFMPEG_DIR / 'temp', ignore_errors=True)
-        zip_path.unlink(missing_ok=True)
-
-        print("[OK] FFmpeg instalado exitosamente")
+            print("[OK] Descarga verificada. Preparando FFmpeg y ffprobe...")
+            _install_pair(_stage_pair(zip_path, staging_dir))
+        print("[OK] FFmpeg instalado")
         return bool(check_ffmpeg())
-
-    except Exception as e:
-        print(f"[ERROR] {e}")
-        if zip_path.exists():
-            zip_path.unlink(missing_ok=True)
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        print(f"[ERROR] {exc}")
         return False
 
+
 def setup_ffmpeg_path():
-    """Configura la ruta de FFmpeg"""
-    bin_path = str(FFMPEG_DIR / 'bin')
-    if 'PATH' in os.environ:
-        if bin_path not in os.environ['PATH']:
-            os.environ['PATH'] = bin_path + os.pathsep + os.environ['PATH']
-    else:
-        os.environ['PATH'] = bin_path
+    """Configura la ruta de FFmpeg portable."""
+    bin_path = str(FFMPEG_BIN.parent)
+    entries = os.environ.get('PATH', '').split(os.pathsep)
+    if bin_path not in entries:
+        os.environ['PATH'] = os.pathsep.join([bin_path, *filter(None, entries)])
     return bin_path
 
 
 def ensure_ffmpeg():
-    """Asegura que FFmpeg este disponible"""
+    """Asegura que FFmpeg esté disponible."""
     print("\n[SETUP] Verificando FFmpeg...")
-
     detected = check_ffmpeg()
     if detected:
-        print("[OK] FFmpeg ya esta instalado")
-        if Path(detected) == FFMPEG_BIN.parent.resolve():
+        print("[OK] FFmpeg ya está instalado")
+        if Path(detected).resolve() == FFMPEG_BIN.parent.resolve():
             setup_ffmpeg_path()
         return detected
 
-    print("[AVISO] FFmpeg no encontrado - Descargando...")
+    print("[AVISO] FFmpeg no encontrado")
     if download_ffmpeg():
         detected = check_ffmpeg()
         if detected:
             setup_ffmpeg_path()
         print(f"[OK] FFmpeg configurado en: {detected}")
         return detected
-    else:
-        print("[ERROR] No se pudo instalar FFmpeg")
-        print("Intenta ejecutar: python setup_ffmpeg.py")
-        return None
+
+    print("[ERROR] No se pudo instalar FFmpeg")
+    print("Intenta ejecutar: python setup_ffmpeg.py")
+    return None
 
 
 if __name__ == '__main__':

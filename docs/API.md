@@ -91,8 +91,7 @@ Inicia una revisión agrupada por artista del álbum y álbum. Sólo reemplaza l
 cuando encuentra una fuente admitida y puede normalizarla como JPEG cuadrado. Rechaza
 el inicio si hay descargas activas o si ya existe otra reparación en ejecución.
 
-La operación se inicia explícitamente desde **Configuración > Sistema**; no se ejecuta
-automáticamente al abrir la aplicación.
+Inicia esta operación en **Ajustes > Mantenimiento > Reparar portadas**.
 
 ## Mantenimiento de metadatos
 
